@@ -84,7 +84,12 @@ def test_tracker_updates_only_on_submit(tmp_path, monkeypatch, live_lead):
     store = LeadStore(path)
     store.save(live_lead)
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+    monkeypatch.setenv("DISCOVERY_ACCESS_TOKEN", "test-passphrase-" * 3)
     app.sidebar.radio[0].set_value("Live").run()
+    assert not app.exception
+    assert not any(button.label == "Find prospects" for button in app.button)
+    app.text_input[0].set_value("test-passphrase-" * 3)
+    next(button for button in app.button if button.label == "Unlock live access").click().run()
     app.sidebar.radio[1].set_value("Saved Leads").run()
     assert not app.exception
     app.selectbox[0].select("Buying interest")

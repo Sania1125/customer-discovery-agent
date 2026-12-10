@@ -21,7 +21,12 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     assert names[-3:] == ["Sample Hostel A", "Sample Hostel B", "Sample Hostel C"]
     assert all(button.disabled for button in app.button if button.label == "Save lead")
     assert any("Assalam-o-alaikum" in field.value for field in app.text_area)
+    monkeypatch.setenv("DISCOVERY_ACCESS_TOKEN", "test-passphrase-" * 3)
     app.sidebar.radio[0].set_value("Live").run()
+    assert not app.exception
+    assert not any(button.label == "Find prospects" for button in app.button)
+    app.text_input[0].set_value("test-passphrase-" * 3)
+    next(button for button in app.button if button.label == "Unlock live access").click().run()
     next(button for button in app.button if button.label == "Find prospects").click().run()
     assert not app.exception
     assert any("SERPER_API_KEY" in error.value for error in app.error)

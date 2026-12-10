@@ -1,4 +1,6 @@
 """Streamlit entry point for Customer Discovery Agent."""
+import hashlib
+import hmac
 import os
 from sqlite3 import Error as SQLiteError
 from pathlib import Path
@@ -133,6 +135,28 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 show_card(lead, index, store, st.session_state["run_id"])
 
 
+def team_access():
+    passphrase = str(setting("DISCOVERY_ACCESS_TOKEN"))
+    if len(passphrase) < 32:
+        st.info("Live search and Saved Leads are unavailable until the app owner configures team access.")
+        return False
+    digest = hashlib.sha256(passphrase.encode()).digest()
+    if hmac.compare_digest(st.session_state.get("team_access", b""), digest):
+        if st.sidebar.button("Sign out"):
+            st.session_state.pop("team_access", None)
+            st.session_state.pop("discovery", None)
+            st.rerun()
+        return True
+    with st.form("team_access_form", clear_on_submit=True):
+        entered = st.text_input("Team access passphrase", type="password", max_chars=512)
+        if st.form_submit_button("Unlock live access"):
+            if hmac.compare_digest(hashlib.sha256(entered.encode()).digest(), digest):
+                st.session_state["team_access"] = digest
+                st.rerun()
+            st.error("That passphrase was not accepted.")
+    return False
+
+
 def main():
     st.set_page_config(page_title="Customer Discovery Agent · Finding Real Buyers for Digital Solutions",
                        page_icon="🔎", layout="centered")
@@ -159,6 +183,8 @@ def main():
         st.warning("SAMPLE MODE · Fictional SocietyFix Hostel demo. The sample shortlist always contains three records and cannot be saved.")
     if "problem" not in st.session_state:
         load_preset()
+    if mode == "Live" and not team_access():
+        return
     path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()
     try:
         store = LeadStore(path) if mode == "Live" else None
