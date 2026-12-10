@@ -68,3 +68,9 @@ Community Cloud storage is ephemeral. The SQLite file can disappear on restart o
 - Evidence matching uses an LLM to select and classify snippets. Citation validation checks provenance and quotation, while a team member still needs to judge whether the snippet shows a genuine problem.
 - Hostnames approximate independent sources. Syndication and copied listings can still make the same underlying report appear on multiple domains.
 - Live search and model calls use provider quotas, and network errors or quotas can yield a short list. Backups preserve what the app previously found, even if the pages have since changed.
+
+## Map Search without API keys
+
+Map Search looks up named OpenStreetMap features matching a selected industry inside an administrative boundary. It uses the public Overpass API and, for cities other than the Multan preset, Nominatim to identify the boundary. Map records support identity, location, and category. They do not establish operational problems or buying interest. The mode uses rule-based ranking and outreach. The separate Live mode uses Serper and OpenAI when configured.
+
+Each visitor has a separate Map Search tracker for their browser session. Export a CSV before leaving and restore it when returning. Map data is © OpenStreetMap contributors. See the [ODbL attribution and license](https://www.openstreetmap.org/copyright).

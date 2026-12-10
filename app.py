@@ -4,12 +4,14 @@ import hmac
 import os
 from sqlite3 import Error as SQLiteError
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import streamlit as st
 from pydantic import ValidationError
 
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
+from core.map_discovery import CATEGORIES, boundary, map_leads, query_map
 from core.search_providers import SerperProvider
 from db import LeadStore
 from sample_data import PRESET, sample_leads
@@ -75,6 +77,16 @@ def show_card(lead, index, store, run_id):
                 st.error("The lead could not be saved. Check that the tracker database is writable.")
 
 
+@st.cache_data(ttl=86400, max_entries=128, show_spinner=False)
+def cached_boundary(city, country):
+    return boundary(city, country)
+
+
+@st.cache_data(ttl=3600, max_entries=128, show_spinner=False)
+def cached_map(relation_id, category):
+    return query_map(relation_id, category)
+
+
 def search_page(mode, store, serper_key, openai_key, provider, model):
     st.title("Customer Discovery Agent")
     st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
@@ -84,13 +96,16 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000)
         st.text_input("City", key="city", max_chars=100)
         st.text_input("Country", key="country", max_chars=100)
-        st.text_input("Target industry (optional)", key="industry", max_chars=120)
+        if mode == "Map Search":
+            category = st.selectbox("Mapped industry", tuple(CATEGORIES))
+        else:
+            st.text_input("Target industry (optional)", key="industry", max_chars=120)
         limit = st.slider("Number of leads", 3, 20, 5)
         language = st.selectbox("Outreach language", ("English", "Roman Urdu"))
         submitted = st.form_submit_button("Find prospects", type="primary")
     if submitted:
         st.session_state.pop("discovery", None)
-        data = {field: st.session_state[field] for field in PRESET}
+        data = {field: st.session_state.get(field, "") for field in PRESET}
         if mode == "Sample":
             data = PRESET
         try:
@@ -101,6 +116,15 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             return
         if mode == "Sample":
             leads, warnings = sample_leads(request), []
+        elif mode == "Map Search":
+            with st.spinner("Looking up named organizations in the city boundary…"):
+                try:
+                    relation_id, area_label = cached_boundary(request.city, request.country)
+                    leads = map_leads(request, category, relation_id, area_label, cached_map(relation_id, category))
+                    warnings = []
+                except ProviderError as exc:
+                    st.error(str(exc))
+                    return
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
@@ -166,7 +190,7 @@ def main():
     model = setting("OPENAI_MODEL", "gpt-4o-mini")
     with st.sidebar:
         st.header("Discovery settings")
-        mode = st.radio("Mode", ("Sample", "Live"))
+        mode = st.radio("Mode", ("Map Search", "Sample", "Live"))
         page = st.radio("Go to", ("Search", "Saved Leads"))
         st.caption("Serper · " + ("key configured" if serper_key else "key missing"))
         st.caption("OpenAI · " + ("key configured" if openai_key else "key missing"))
@@ -179,6 +203,11 @@ def main():
             st.write("Priority · 50% problem evidence + 35% fit + 15% reachability. "
                      "Ties use higher problem score, then alphabetical name, then lead ID. "
                      "Evidence badges use the problem score: strong ≥65, moderate ≥35, weak >0, insufficient 0.")
+    if mode == "Map Search":
+        st.info("Map Search uses real OpenStreetMap listings and works without API keys. "
+                "Map records support location and category. Check maintenance needs through outreach.")
+        st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright). "
+                   "Saved map leads stay in this browser session. Export a CSV backup before closing it.")
     if mode == "Sample":
         st.warning("SAMPLE MODE · Fictional SocietyFix Hostel demo. The sample shortlist always contains three records and cannot be saved.")
     if "problem" not in st.session_state:
@@ -187,7 +216,13 @@ def main():
         return
     path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()
     try:
-        store = LeadStore(path) if mode == "Live" else None
+        store = None
+        if mode == "Map Search":
+            if "map_tracker_dir" not in st.session_state:
+                st.session_state["map_tracker_dir"] = TemporaryDirectory(prefix="discovery-map-")
+            store = LeadStore(Path(st.session_state["map_tracker_dir"].name) / "leads.sqlite3")
+        elif mode == "Live":
+            store = LeadStore(path)
         if page == "Saved Leads":
             if mode == "Sample":
                 st.info("Switch to Live mode to open your saved prospects.")

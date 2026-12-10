@@ -13,6 +13,7 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     app = AppTest.from_file(str(APP)).run()
     assert not app.exception
+    app.sidebar.radio[0].set_value("Sample").run()
     assert any("SAMPLE MODE" in warning.value for warning in app.warning)
     app.selectbox[0].select("Roman Urdu")
     next(button for button in app.button if button.label == "Find prospects").click().run()
