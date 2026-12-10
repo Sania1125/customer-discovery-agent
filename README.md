@@ -1,2 +1,69 @@
-# customer-discovery-agent
-Streamlit customer discovery with cited public evidence and an outreach tracker.
+# Customer Discovery Agent · Finding Real Buyers for Digital Solutions
+
+Find local organizations that could use a digital solution. Enter a problem, a proposed solution, and a city. The app retrieves candidate businesses, shows the public evidence behind their ranking, and drafts outreach in English or Roman Urdu.
+
+The sample preset uses **SocietyFix Hostel** in Multan, Pakistan. It shows how hostel staff could review, assign, and resolve student maintenance complaints. Every sample business is fictional and marked **SAMPLE**. Sample mode needs no API credentials.
+
+## Run locally
+
+1. Unzip the project, open a terminal in the folder containing `app.py`, and use Python 3.10 or newer.
+2. Create an environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell.
+3. Install dependencies with `python -m pip install -r requirements.txt`.
+4. For Live mode, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add the two keys below. Environment variables of the same names also work.
+5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, select the Multan hostel preset and run a search.
+
+| Setting | Purpose |
+| --- | --- |
+| `SERPER_API_KEY` | Search API key from the [Serper dashboard](https://serper.dev/). |
+| `OPENAI_API_KEY` | Secret API key from the [OpenAI platform](https://platform.openai.com/api-keys). The project must have model access and API quota. |
+| `LLM_PROVIDER` | Defaults to `openai`. |
+| `OPENAI_MODEL` | Defaults to `gpt-4o-mini`. Use a model available to your API project that supports the response format the adapter requests. |
+
+Set `DISCOVERY_DB_PATH` if you want to write the tracker to a different local location. The default is `discovery.sqlite3` in the working directory. Keep `.streamlit/secrets.toml` and tracker data out of version control. Run `python -m pytest -q` to check the local implementation.
+
+## Live search and evidence
+
+The app interprets the brief, generates city-specific searches, resolves candidates and duplicates, and checks the source snippets for an explicit city match. It then matches evidence, calculates scores in Python, and creates a draft the user can edit.
+
+Evidence is limited to the results returned by the Serper API in that run. A clickable link takes the user to the underlying page. The app does not fetch third-party pages directly, submit forms, send messages, or bypass access controls. Restricted pages may be unavailable when opened. A retrieved snippet can only describe what was visible to the search provider. A missing review, missing contact, or missing search result leaves the corresponding evidence unknown.
+
+Problem evidence estimates the visibility of the issue in retrieved material. Treat a review as a public report or allegation. Confirm the problem with the organization before recording it as confirmed. Only the user can update the tracker to **Confirmed problem**, **Buying interest**, or **Customer**.
+
+## Scoring and tie-breaks
+
+All four scores run from 0 to 100. The same accepted evidence, lead identity, and retrieval timestamps give the same ranking. A score does not estimate the probability that a lead will buy.
+
+| Component | How it is calculated |
+| --- | --- |
+| Problem Evidence | Use accepted `problem_signal` sources. Multiply source reliability by the publication recency factor, keep the best weight per distinct hostname (ignoring `www.`), and sum the three highest weights multiplied by 65, 25, and 10 in descending order. Missing positions contribute zero. Round to an integer. |
+| Solution Fit | Apply the same formula to accepted `fit_signal` evidence about the business and the features in the brief. |
+| Reachability | Website contact form 45, email 40, phone 35, business WhatsApp 35, social page 20. Count each category once and cap the sum at 100. |
+| Investigate Priority | Round `0.50 × Problem Evidence + 0.35 × Solution Fit + 0.15 × Reachability`. Use this order to decide whom to investigate first. |
+
+| Source type | Reliability | Publication age | Recency factor |
+| --- | ---: | --- | ---: |
+| Official | 1.00 | Up to 365 days | 1.00 |
+| Review | 0.80 | 366–730 days | 0.80 |
+| Directory | 0.65 | Older than 730 days | 0.60 |
+| Other | 0.50 | Unknown or future-dated | 0.70 |
+| Sample fixture | 1.00 | Uses the sample's fixture dates | Uses the same rule |
+
+Evidence-strength badges reflect **Problem Evidence**. Strong is 65–100, Moderate is 35–64, Weak is 1–34, and Insufficient is 0. Ties sort by Problem Evidence descending, then case-folded business name and stable lead ID ascending. A repeated result from the same hostname adds no independent-domain weight.
+
+## Deploy on Streamlit Community Cloud
+
+1. Push the project files to a GitHub repository. Keep credentials, databases, and CSV backups out of Git.
+2. Sign in to Streamlit Community Cloud, select **Create app**, and choose the repository, branch, and `app.py` as the entry point.
+3. In **Advanced settings**, choose a supported Python version of 3.10 or newer. Paste the TOML settings there if Live mode is needed.
+4. Deploy and open the generated URL. Run the sample preset, then smoke-test Live mode with your configured keys. [Deploy an app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Configure secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+
+Community Cloud storage is ephemeral. The SQLite file can disappear on restart or redeployment. Use **Saved Leads → CSV backup and restore** to export a backup with source URLs, statuses, and notes. Restore only your own exports. The import adds new records and keeps records already saved. The app has no per-user authentication. Use a private deployment for team notes and keep the live search keys private on any public demo.
+
+## Known limitations
+
+- Outreach uses neutral templates selected by the model. Suggested job roles are hypotheses for interviews.
+- Search indexing and result snippets determine recall. Businesses with little public presence, unindexed reviews, or city names omitted from the available snippets can be missed.
+- A city match and an entity match can require manual confirmation for branches, common business names, and ambiguous snippets.
+- Evidence matching uses an LLM to select and classify snippets. Citation validation checks provenance and quotation, while a team member still needs to judge whether the snippet shows a genuine problem.
+- Hostnames approximate independent sources. Syndication and copied listings can still make the same underlying report appear on multiple domains.
+- Live search and model calls use provider quotas, and network errors or quotas can yield a short list. Backups preserve what the app previously found, even if the pages have since changed.
