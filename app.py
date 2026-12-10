@@ -1,0 +1,177 @@
+"""Streamlit entry point for Customer Discovery Agent."""
+import os
+from sqlite3 import Error as SQLiteError
+from pathlib import Path
+
+import streamlit as st
+from pydantic import ValidationError
+
+from core.llm_providers import OpenAIProvider, ProviderError
+from core.pipeline import discover
+from core.search_providers import SerperProvider
+from db import LeadStore
+from sample_data import PRESET, sample_leads
+from schemas import SearchRequest
+from tracker_ui import render_tracker
+
+
+def setting(name, default=""):
+    if name in os.environ:
+        return os.environ[name]
+    try:
+        return st.secrets.get(name, default)
+    except FileNotFoundError:
+        return default
+
+
+def load_preset():
+    for field, value in PRESET.items():
+        st.session_state[field] = value
+
+
+def show_card(lead, index, store, run_id):
+    scores = lead.scores
+    with st.container(border=True):
+        st.subheader(lead.name)
+        st.caption(f"{lead.location} · {lead.industry}")
+        if lead.sample:
+            st.badge("SAMPLE", color="orange")
+        st.badge(f"{scores.strength} evidence", color="green" if scores.problem else "gray")
+        st.markdown(f"**Investigate Priority · {scores.priority}/100**")
+        st.caption(f"Problem evidence {scores.problem} · Solution fit {scores.fit} · Reachability {scores.reachability}")
+        st.text(lead.explanation.why)
+        channel_label = "Fictional channel" if lead.sample else "Public channel"
+        contacts = [claim for claim in lead.claims if claim.evidence_type == "contact_channel"]
+        for claim in contacts:
+            st.text(f"{channel_label} ({claim.contact_kind}) · {claim.quote_or_snippet}")
+        if not contacts:
+            st.caption("No public business contact channel verified in the retrieved excerpts.")
+        with st.expander("Evidence"):
+            for source_index, source in enumerate(lead.sources, start=1):
+                if lead.sample:
+                    st.text(f"SAMPLE · {source.title}")
+                    st.caption("Fictional source for demonstration")
+                else:
+                    st.link_button(f"Open source {source_index} for lead {index + 1}", source.url)
+                    st.text(source.title)
+                    st.caption(f"{source.source_type.title()} · retrieved {source.retrieved_at.isoformat()}")
+                st.text(source.snippet)
+                for claim in lead.claims:
+                    if claim.supporting_source_url == source.url:
+                        st.text(f"{claim.evidence_type.replace('_', ' ').title()} · {claim.claim}")
+        with st.expander("Validation and outreach"):
+            st.text(f"Likely users (hypothesis) · {lead.explanation.users}")
+            st.text(f"Likely approver (hypothesis) · {lead.explanation.approver}")
+            st.text(lead.explanation.question)
+            st.text_area("Edit outreach draft", value=lead.explanation.draft,
+                         key=f"draft-{run_id}-{index}", height=140)
+        if st.button("Save lead", disabled=lead.sample, key=f"save-{run_id}-{index}"):
+            try:
+                store.save(lead)
+                st.success("Lead saved. Add conversation notes in Saved Leads.")
+            except (ValueError, OSError, SQLiteError):
+                st.error("The lead could not be saved. Check that the tracker database is writable.")
+
+
+def search_page(mode, store, serper_key, openai_key, provider, model):
+    st.title("Customer Discovery Agent")
+    st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
+    st.button("Load SocietyFix Hostel demo", on_click=load_preset)
+    with st.form("search"):
+        st.text_area("Problem to solve", key="problem", max_chars=2000)
+        st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000)
+        st.text_input("City", key="city", max_chars=100)
+        st.text_input("Country", key="country", max_chars=100)
+        st.text_input("Target industry (optional)", key="industry", max_chars=120)
+        limit = st.slider("Number of leads", 3, 20, 5)
+        language = st.selectbox("Outreach language", ("English", "Roman Urdu"))
+        submitted = st.form_submit_button("Find prospects", type="primary")
+    if submitted:
+        st.session_state.pop("discovery", None)
+        data = {field: st.session_state[field] for field in PRESET}
+        if mode == "Sample":
+            data = PRESET
+        try:
+            request = SearchRequest(**data, limit=limit, language=language)
+        except ValidationError as exc:
+            labels = ", ".join(str(item["loc"][0]).replace("_", " ") for item in exc.errors())
+            st.error(f"Fill in the required fields with more detail. Check {labels}.")
+            return
+        if mode == "Sample":
+            leads, warnings = sample_leads(request), []
+        else:
+            if provider != "openai":
+                st.error("Set LLM_PROVIDER to openai to enable live discovery.")
+                return
+            if not serper_key or not openai_key:
+                st.error("Live discovery requires SERPER_API_KEY and OPENAI_API_KEY. Add them in Streamlit secrets or your environment.")
+                return
+            with st.status("Discovering prospects…", expanded=True) as status:
+                try:
+                    leads, warnings = discover(
+                        request, SerperProvider(serper_key), OpenAIProvider(openai_key, model), st.write,
+                    )
+                except ProviderError as exc:
+                    status.update(label="Discovery could not finish", state="error")
+                    st.error(str(exc))
+                    return
+                status.update(label="Discovery complete", state="complete", expanded=False)
+        st.session_state["run_id"] = st.session_state.get("run_id", 0) + 1
+        st.session_state["discovery"] = (mode, leads, warnings)
+
+    stored = st.session_state.get("discovery")
+    if stored and stored[0] == mode:
+        _, leads, warnings = stored
+        for warning in warnings:
+            st.warning(warning)
+        if not leads:
+            st.info("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
+        else:
+            st.subheader(f"{len(leads)} ranked prospects")
+            st.caption("Investigate Priority ranks research leads. Buying interest is established in conversation.")
+            for index, lead in enumerate(leads):
+                show_card(lead, index, store, st.session_state["run_id"])
+
+
+def main():
+    st.set_page_config(page_title="Customer Discovery Agent · Finding Real Buyers for Digital Solutions",
+                       page_icon="🔎", layout="centered")
+    serper_key = setting("SERPER_API_KEY")
+    openai_key = setting("OPENAI_API_KEY")
+    provider = str(setting("LLM_PROVIDER", "openai")).lower()
+    model = setting("OPENAI_MODEL", "gpt-4o-mini")
+    with st.sidebar:
+        st.header("Discovery settings")
+        mode = st.radio("Mode", ("Sample", "Live"))
+        page = st.radio("Go to", ("Search", "Saved Leads"))
+        st.caption("Serper · " + ("key configured" if serper_key else "key missing"))
+        st.caption("OpenAI · " + ("key configured" if openai_key else "key missing"))
+        with st.expander("Scoring and ranking"):
+            st.write("Problem evidence and solution fit score their own signal type. Use the best source per hostname "
+                     "after removing www. The top three get 65, 25 and 10 points before weighting.")
+            st.write("Reliability · official 1.0, review 0.8, directory 0.65, other 0.5, sample 1.0. "
+                     "Recency · within 365 days 1.0, within 730 days 0.8, older 0.6, unknown 0.7.")
+            st.write("Reachability · form 45, email 40, phone 35, WhatsApp 35, social 20. Count each category once and cap at 100.")
+            st.write("Priority · 50% problem evidence + 35% fit + 15% reachability. "
+                     "Ties use higher problem score, then alphabetical name, then lead ID. "
+                     "Evidence badges use the problem score: strong ≥65, moderate ≥35, weak >0, insufficient 0.")
+    if mode == "Sample":
+        st.warning("SAMPLE MODE · Fictional SocietyFix Hostel demo. The sample shortlist always contains three records and cannot be saved.")
+    if "problem" not in st.session_state:
+        load_preset()
+    path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()
+    try:
+        store = LeadStore(path) if mode == "Live" else None
+        if page == "Saved Leads":
+            if mode == "Sample":
+                st.info("Switch to Live mode to open your saved prospects.")
+            else:
+                render_tracker(store)
+        else:
+            search_page(mode, store, serper_key, openai_key, provider, model)
+    except (SQLiteError, OSError):
+        st.error("The tracker database could not be opened. Check its configured path and write permissions.")
+
+
+if __name__ == "__main__":
+    main()
