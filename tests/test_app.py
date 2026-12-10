@@ -1,0 +1,30 @@
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+
+APP = Path(__file__).resolve().parents[1] / "app.py"
+
+
+def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
+    monkeypatch.setenv("DISCOVERY_DB_PATH", str(tmp_path / "tracker.sqlite3"))
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("SERPER_API_KEY", "")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    app = AppTest.from_file(str(APP)).run()
+    assert not app.exception
+    assert any("SAMPLE MODE" in warning.value for warning in app.warning)
+    app.selectbox[0].select("Roman Urdu")
+    next(button for button in app.button if button.label == "Find prospects").click().run()
+    assert not app.exception
+    names = [heading.value for heading in app.subheader]
+    assert names[-3:] == ["Sample Hostel A", "Sample Hostel B", "Sample Hostel C"]
+    assert all(button.disabled for button in app.button if button.label == "Save lead")
+    assert any("Assalam-o-alaikum" in field.value for field in app.text_area)
+    app.sidebar.radio[0].set_value("Live").run()
+    next(button for button in app.button if button.label == "Find prospects").click().run()
+    assert not app.exception
+    assert any("SERPER_API_KEY" in error.value for error in app.error)
+    app.sidebar.radio[1].set_value("Saved Leads").run()
+    assert not app.exception
+    assert not any("Sample Hostel" in heading.value for heading in app.subheader)
