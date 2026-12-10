@@ -74,3 +74,5 @@ Community Cloud storage is ephemeral. The SQLite file can disappear on restart o
 Map Search looks up named OpenStreetMap features matching a selected industry inside an administrative boundary. It uses the public Overpass API and, for cities other than the Multan preset, Nominatim to identify the boundary. Map records support identity, location, and category. They do not establish operational problems or buying interest. The mode uses rule-based ranking and outreach. The separate Live mode uses Serper and OpenAI when configured.
 
 Each visitor has a separate Map Search tracker for their browser session. Export a CSV before leaving and restore it when returning. Map data is © OpenStreetMap contributors. See the [ODbL attribution and license](https://www.openstreetmap.org/copyright).
+
+For Multan hostels, a dated, manually sourced directory shortlist is available when the map service cannot return matching records. The fallback is labeled in the results and every card links to its listing.

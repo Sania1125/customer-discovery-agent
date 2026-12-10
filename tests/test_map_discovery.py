@@ -16,3 +16,14 @@ def test_map_results_cite_matching_features_without_asserting_problems():
     assert lead.sources[0].url == "https://www.openstreetmap.org/node/12"
     assert lead.scores.problem == 0 and lead.scores.fit > 0
     assert "Insufficient evidence" in lead.explanation.why
+
+
+def test_directory_fallback_is_limited_to_multan_hostels():
+    from core.multan_directory import multan_hostels
+
+    request = SearchRequest(**PRESET)
+    assert multan_hostels(request.model_copy(update={"city": "Lahore"}), "Hostels") == []
+    assert multan_hostels(request, "Pharmacies") == []
+    results = multan_hostels(request, "Hostels")
+    assert len(results) == 5
+    assert all(lead.sources and lead.scores.problem == 0 for lead in results)

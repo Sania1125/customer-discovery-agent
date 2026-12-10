@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
 from core.map_discovery import CATEGORIES, boundary, map_leads, query_map
+from core.multan_directory import multan_hostels
 from core.search_providers import SerperProvider
 from db import LeadStore
 from sample_data import PRESET, sample_leads
@@ -123,8 +124,16 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                     leads = map_leads(request, category, relation_id, area_label, cached_map(relation_id, category))
                     warnings = []
                 except ProviderError as exc:
-                    st.error(str(exc))
-                    return
+                    leads = multan_hostels(request, category)
+                    if not leads:
+                        st.error(str(exc))
+                        return
+                    warnings = ["The map service is unavailable. Showing a public directory shortlist reviewed on 10 December 2026."]
+                else:
+                    if not leads:
+                        leads = multan_hostels(request, category)
+                        if leads:
+                            warnings = ["The map returned no matching records. Showing a public directory shortlist reviewed on 10 December 2026."]
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
