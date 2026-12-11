@@ -24,9 +24,36 @@ CATEGORIES = {
     "Retail and supermarkets": (("shop", "supermarket"), ("shop", "convenience"), ("shop", "department_store")),
     "Warehouses": (("building", "warehouse"), ("industrial", "warehouse")),
 }
+CATEGORY_WORDS = {
+    "Hostels": r"hostels?|dormitor(?:y|ies)|student accommodation",
+    "Pharmacies": r"pharmac(?:y|ies|ists?)|chemists?|medical stores?",
+    "Schools and colleges": r"schools?|colleges?|universit(?:y|ies)",
+    "Restaurants and cafés": r"restaurants?|caf[eé]s?|eateries|food outlets?",
+    "Hotels": r"hotels?|guest houses?",
+    "Clinics and hospitals": r"clinics?|hospitals?",
+    "Retail and supermarkets": r"retail(?:ers?)?|supermarkets?|grocery stores?",
+    "Warehouses": r"warehous(?:e|es|ing)|distribution cent(?:er|re)s?",
+}
+
+
+def infer_category(problem, solution):
+    for text in (problem, solution):
+        matches = [category for category, pattern in CATEGORY_WORDS.items()
+                   if re.search(rf"\b(?:{pattern})\b", text, re.I)]
+        if matches:
+            return matches[0] if len(matches) == 1 else None
+    return None
+
+
 GEOCODER = "https://nominatim.openstreetmap.org/search"
-MAP_ENDPOINTS = ("https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter")
-HEADERS = {"User-Agent": "CustomerDiscoveryAgent/1.0 (+https://github.com/Sania1125/customer-discovery-agent)"}
+MAP_ENDPOINT = "https://overpass.private.coffee/api/interpreter"
+CITY_LOOKUP = "https://geocoding-api.open-meteo.com/v1/search"
+PAKISTAN_AREAS = {
+    "multan": (16117504, "Multan City Tehsil, Pakistan"),
+    "lahore": (16117507, "Lahore City Tehsil, Pakistan"),
+    "islamabad": (358002, "Islamabad Capital Territory, Pakistan"),
+}
+HEADERS = {"User-Agent": "MarketResearchAgent/1.0 (+https://github.com/Sania1125/customer-discovery-agent)"}
 _geocode_lock = threading.Lock()
 
 
@@ -39,37 +66,82 @@ def get_json(url, params, timeout):
         raise ProviderError("The public map service could not respond. Try again shortly.") from None
 
 
+def place_key(name):
+    return " ".join(name.casefold().split())
+
+
+def nearby_window(latitude, longitude, name, country):
+    lat, lon = float(latitude), float(longitude)
+    if not (-89 < lat < 89 and -179.9 < lon < 179.9):
+        raise ValueError("Invalid city coordinates")
+    box = tuple(round(value, 5) for value in (lat - .08, lon - .08, lat + .08, lon + .08))
+    return box, f"Near {name}, {country} (city-center map window)"
+
+
 def boundary(city, country):
-    if (city.casefold(), country.casefold()) == ("multan", "pakistan"):
-        return 16117504, "Multan City Tehsil, Pakistan"
-    with _geocode_lock:
-        results = get_json(GEOCODER, {
-            "city": city, "country": country, "format": "jsonv2", "limit": 8,
-        }, timeout=(4, 12))
-        time.sleep(1)
-    if isinstance(results, list):
-        for item in results:
-            if (item.get("osm_type") == "relation"
-                    and item.get("category") == "boundary"
-                    and item.get("type") == "administrative"
-                    and item.get("name", "").casefold() == city.casefold()
-                    and item.get("display_name", "").split(",")[-1].strip().casefold() == country.casefold()
-                    and isinstance(item.get("osm_id"), int)):
-                return item["osm_id"], item["display_name"]
-    raise ProviderError("A matching administrative boundary could not be verified. Check the city and country spelling.")
+    city_key, country_key = place_key(city), place_key(country)
+    if country_key in {"pakistan", "pk"} and city_key in PAKISTAN_AREAS:
+        return PAKISTAN_AREAS[city_key]
 
+    try:
+        with _geocode_lock:
+            try:
+                results = get_json(GEOCODER, {
+                    "city": city, "country": country, "format": "jsonv2", "limit": 12,
+                    "addressdetails": 1, "accept-language": "en",
+                }, timeout=(4, 9))
+            finally:
+                time.sleep(1)
+    except ProviderError:
+        results = []
 
-def query_map(relation_id, category):
-    clauses = "".join(f'nwr(area.place)["{key}"="{value}"]["name"];' for key, value in CATEGORIES[category])
-    query = f"[out:json][timeout:24];area({3600000000 + relation_id})->.place;({clauses});out tags 130;"
-    for endpoint in MAP_ENDPOINTS:
-        try:
-            body = get_json(endpoint, {"data": query}, timeout=(5, 32))
-            if isinstance(body, dict) and isinstance(body.get("elements"), list) and not body.get("remark"):
-                return body["elements"]
-        except ProviderError:
+    for item in results if isinstance(results, list) else []:
+        address = item.get("address") or {}
+        name = item.get("name", "")
+        if country_key not in {place_key(address.get("country", "")), place_key(address.get("country_code", ""))}:
             continue
-    raise ProviderError("The public map providers are busy or unavailable. Try again shortly.")
+        if (place_key(name) in {city_key, f"{city_key} city", f"{city_key} municipality"}
+                and item.get("osm_type") == "relation" and item.get("category") == "boundary"
+                and item.get("type") == "administrative" and isinstance(item.get("osm_id"), int)
+                and item.get("addresstype") not in {"state", "province", "country", "region"}):
+            return item["osm_id"], item.get("display_name") or f"{name}, {country}"
+        if place_key(name) == city_key and item.get("addresstype") in {"city", "town", "municipality", "village"}:
+            try:
+                return nearby_window(item["lat"], item["lon"], name, address["country"])
+            except (KeyError, TypeError, ValueError):
+                continue
+
+    try:
+        body = get_json(CITY_LOOKUP, {"name": city, "count": 30, "language": "en"}, timeout=(4, 9))
+    except ProviderError:
+        raise ProviderError("The city lookup services are unavailable. Try again shortly.") from None
+    for item in body.get("results", []) if isinstance(body, dict) else []:
+        if (place_key(item.get("name", "")) == city_key
+                and country_key in {place_key(item.get("country", "")), place_key(item.get("country_code", ""))}
+                and item.get("feature_code", "").startswith("PPL")):
+            try:
+                return nearby_window(item["latitude"], item["longitude"], item["name"], item["country"])
+            except (KeyError, TypeError, ValueError):
+                continue
+    raise ProviderError("No matching city was found in that country. Use the city name and country name or two-letter country code.")
+
+
+def query_map(area, category):
+    if isinstance(area, int):
+        prefix = f"area({3600000000 + area})->.place;"
+        scope = "(area.place)"
+    else:
+        prefix = ""
+        scope = "(" + ",".join(map(str, area)) + ")"
+    clauses = "".join(f'nwr{scope}["{key}"="{value}"]["name"];' for key, value in CATEGORIES[category])
+    query = f"[out:json][timeout:18];{prefix}({clauses});out tags 130;"
+    try:
+        body = get_json(MAP_ENDPOINT, {"data": query}, timeout=(5, 23))
+        if isinstance(body, dict) and isinstance(body.get("elements"), list) and not body.get("remark"):
+            return body["elements"]
+    except ProviderError:
+        pass
+    raise ProviderError("The map provider could not complete this city and industry search. Try again shortly.")
 
 
 def map_leads(request, category, relation_id, area_label, records, retrieved_at=None):
@@ -94,9 +166,9 @@ def map_leads(request, category, relation_id, area_label, records, retrieved_at=
         url = f"https://www.openstreetmap.org/{kind}/{element_id}"
         key, value = match
         excerpt = f"OpenStreetMap tag {key}={value}"
-        pieces = [f"Mapped name: {name}", excerpt, f"Search boundary: {area_label}"]
+        pieces = [f"Mapped name: {name}", excerpt, f"Search area: {area_label}"]
         claims = [
-            Claim(claim=f"The map lists this named feature under {category} within the search boundary.",
+            Claim(claim=f"The map lists this named feature under {category} within the displayed search area.",
                   supporting_source_url=url, quote_or_snippet=excerpt, evidence_type="existence", confidence=1),
             Claim(claim=f"Mapped category matches the selected industry, {category}.",
                   supporting_source_url=url, quote_or_snippet=excerpt, evidence_type="fit_signal", confidence=1),

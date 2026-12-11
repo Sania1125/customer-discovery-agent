@@ -18,12 +18,45 @@ def test_map_results_cite_matching_features_without_asserting_problems():
     assert "Insufficient evidence" in lead.explanation.why
 
 
-def test_directory_fallback_is_limited_to_multan_hostels():
-    from core.multan_directory import multan_hostels
+def test_directory_fallback_is_limited_to_directory_hostels():
+    from core.multan_directory import directory_hostels
 
     request = SearchRequest(**PRESET)
-    assert multan_hostels(request.model_copy(update={"city": "Lahore"}), "Hostels") == []
-    assert multan_hostels(request, "Pharmacies") == []
-    results = multan_hostels(request, "Hostels")
+    assert len(directory_hostels(request.model_copy(update={"city": "Lahore"}), "Hostels")) == 3
+    assert directory_hostels(request.model_copy(update={"city": "Paris"}), "Hostels") == []
+    assert directory_hostels(request, "Pharmacies") == []
+    results = directory_hostels(request, "Hostels")
     assert len(results) == 5
     assert all(lead.sources and lead.scores.problem == 0 for lead in results)
+
+
+
+def test_city_lookup_accepts_city_points_and_checks_country(monkeypatch):
+    from core import map_discovery
+
+    monkeypatch.setattr(map_discovery.time, "sleep", lambda _: None)
+    monkeypatch.setattr(map_discovery, "get_json", lambda url, params, timeout: [
+        {"name": "Hyderabad", "addresstype": "city", "lat": "17", "lon": "78",
+         "address": {"country": "India", "country_code": "in"}},
+        {"name": "Hyderabad", "addresstype": "city", "lat": "25.38", "lon": "68.37",
+         "address": {"country": "Pakistan", "country_code": "pk"}},
+    ])
+    area, label = map_discovery.boundary("Hyderabad", "Pakistan")
+    assert area == (25.3, 68.29, 25.46, 68.45)
+    assert label.startswith("Near Hyderabad, Pakistan")
+
+
+def test_known_cities_do_not_need_external_geocoder():
+    from core.map_discovery import boundary
+
+    assert boundary("Lahore", "Pakistan")[0] == 16117507
+    assert boundary("Islamabad", "PK")[0] == 358002
+
+
+
+def test_map_industry_infers_the_changed_brief():
+    from core.map_discovery import infer_category
+
+    assert infer_category("Pharmacies run out of stock.", "Inventory dashboard") == "Pharmacies"
+    assert infer_category("Customers wait too long.", "Restaurant queue dashboard") == "Restaurants and cafés"
+    assert infer_category("We want an online dashboard.", "Operations app") is None

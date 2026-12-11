@@ -1,4 +1,4 @@
-"""Streamlit entry point for Customer Discovery Agent."""
+"""Streamlit entry point for Market Research Agent."""
 import hashlib
 import hmac
 import os
@@ -11,8 +11,8 @@ from pydantic import ValidationError
 
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
-from core.map_discovery import CATEGORIES, boundary, map_leads, query_map
-from core.multan_directory import multan_hostels
+from core.map_discovery import CATEGORIES, boundary, infer_category, map_leads, query_map
+from core.multan_directory import directory_hostels
 from core.search_providers import SerperProvider
 from db import LeadStore
 from sample_data import PRESET, sample_leads
@@ -89,16 +89,16 @@ def cached_map(relation_id, category):
 
 
 def search_page(mode, store, serper_key, openai_key, provider, model):
-    st.title("Customer Discovery Agent")
+    st.title("Market Research Agent")
     st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
-    st.button("Load SocietyFix Hostel demo", on_click=load_preset)
+    st.button("Load Multan hostel example", on_click=load_preset)
     with st.form("search"):
         st.text_area("Problem to solve", key="problem", max_chars=2000)
         st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000)
         st.text_input("City", key="city", max_chars=100)
         st.text_input("Country", key="country", max_chars=100)
         if mode == "Map Search":
-            category = st.selectbox("Mapped industry", tuple(CATEGORIES))
+            category = st.selectbox("Mapped industry", ("Auto-detect from brief", *CATEGORIES))
         else:
             st.text_input("Target industry (optional)", key="industry", max_chars=120)
         limit = st.slider("Number of leads", 3, 20, 5)
@@ -118,22 +118,28 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         if mode == "Sample":
             leads, warnings = sample_leads(request), []
         elif mode == "Map Search":
-            with st.spinner("Looking up named organizations in the city boundary…"):
+            if category == "Auto-detect from brief":
+                category = infer_category(request.problem, request.solution)
+                if not category:
+                    st.info("Choose a mapped industry for this brief so the search can find relevant organizations.")
+                    return
+            st.caption(f"Searching mapped industry · {category}")
+            with st.spinner("Looking up named organizations in the selected area…"):
                 try:
                     relation_id, area_label = cached_boundary(request.city, request.country)
                     leads = map_leads(request, category, relation_id, area_label, cached_map(relation_id, category))
                     warnings = []
                 except ProviderError as exc:
-                    leads = multan_hostels(request, category)
+                    leads = directory_hostels(request, category)
                     if not leads:
                         st.error(str(exc))
                         return
-                    warnings = ["The map service is unavailable. Showing a public directory shortlist reviewed on 10 December 2026."]
+                    warnings = ["The map service is unavailable. Showing a dated public directory shortlist. Each source shows when it was checked."]
                 else:
                     if not leads:
-                        leads = multan_hostels(request, category)
+                        leads = directory_hostels(request, category)
                         if leads:
-                            warnings = ["The map returned no matching records. Showing a public directory shortlist reviewed on 10 December 2026."]
+                            warnings = ["The map returned no matching records. Showing a dated public directory shortlist. Each source shows when it was checked."]
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
@@ -191,7 +197,7 @@ def team_access():
 
 
 def main():
-    st.set_page_config(page_title="Customer Discovery Agent · Finding Real Buyers for Digital Solutions",
+    st.set_page_config(page_title="Market Research Agent · Finding Real Buyers for Digital Solutions",
                        page_icon="🔎", layout="centered")
     serper_key = setting("SERPER_API_KEY")
     openai_key = setting("OPENAI_API_KEY")
@@ -214,7 +220,7 @@ def main():
                      "Evidence badges use the problem score: strong ≥65, moderate ≥35, weak >0, insufficient 0.")
     if mode == "Map Search":
         st.info("Map Search uses real OpenStreetMap listings and works without API keys. "
-                "Map records support location and category. Check maintenance needs through outreach.")
+                "Map results support location and category. Confirm operational needs through outreach.")
         st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright). "
                    "Saved map leads stay in this browser session. Export a CSV backup before closing it.")
     if mode == "Sample":
