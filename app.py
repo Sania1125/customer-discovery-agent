@@ -25,6 +25,7 @@ from db import LeadStore
 from sample_data import PRESET, sample_leads
 from schemas import SearchRequest
 from tracker_ui import render_tracker
+from ui.dashboard import load_dashboard_theme, show_search_hero
 
 
 def setting(name, default=""):
@@ -38,7 +39,7 @@ def setting(name, default=""):
 
 def show_card(lead, index, store, run_id, detailed):
     scores = lead.scores
-    with st.container(border=True):
+    with st.container(border=True, key=f"lead_card_{run_id}_{lead.id}"):
         st.subheader(lead.name)
         if not lead.sample:
             search_column, contact_column = st.columns(2)
@@ -175,18 +176,25 @@ def search_mapped_industries(request, categories):
 
 
 def search_page(mode, store, serper_key, openai_key, provider, model):
-    st.title("Market Research Agent")
-    st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
+    show_search_hero()
+    st.header("Research brief")
     with st.form("search"):
         data = PRESET if mode == "Sample" else {}
         if mode != "Sample":
-            data = {
-                "problem": st.text_area("Problem to solve", key="problem", max_chars=2000),
-                "solution": st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000),
-                "city": st.selectbox("City", PAKISTAN_CITIES, index=None, key="city_picker",
-                                     placeholder="Select or type a city", accept_new_options=True) or "",
-                "country": st.text_input("Country", value="Pakistan", key="country", max_chars=100),
-            }
+            problem_col, solution_col = st.columns(2)
+            with problem_col:
+                problem = st.text_area("Problem to solve", key="problem", max_chars=2000, height=116,
+                                       placeholder="Describe the business problem")
+            with solution_col:
+                solution = st.text_area("Proposed digital solution and main features", key="solution",
+                                        max_chars=2000, height=116, placeholder="Describe what your solution does")
+            city_col, country_col = st.columns(2)
+            with city_col:
+                city = st.selectbox("City", PAKISTAN_CITIES, index=None, key="city_picker",
+                                    placeholder="Select or type a city", accept_new_options=True)
+            with country_col:
+                country = st.text_input("Country", value="Pakistan", key="country", max_chars=100)
+            data = {"problem": problem, "solution": solution, "city": city or "", "country": country}
             if mode == "Map Search":
                 category = st.selectbox(
                     "Mapped industry", ("Auto-detect from brief", *CATEGORIES),
@@ -306,7 +314,8 @@ def team_access():
 
 def main():
     st.set_page_config(page_title="Market Research Agent · Finding Real Buyers for Digital Solutions",
-                       page_icon="🔎", layout="centered")
+                       page_icon="🔎", layout="wide")
+    load_dashboard_theme()
     serper_key = setting("SERPER_API_KEY")
     openai_key = setting("OPENAI_API_KEY")
     provider = str(setting("LLM_PROVIDER", "openai")).lower()
@@ -328,10 +337,9 @@ def main():
                      "Ties use higher problem score, then alphabetical name, then lead ID. "
                      "Evidence badges use the problem score: strong ≥65, moderate ≥35, weak >0, insufficient 0.")
     if mode == "Map Search":
-        st.info("Map Search checks public OpenStreetMap listings across Pakistan without API keys. "
-                "Map results support location and category. Confirm operational needs through outreach.")
-        st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright). "
-                   "Saved map leads stay in this browser session. Export a CSV backup before closing it.")
+        with st.sidebar:
+            st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright).")
+            st.caption("Saved map leads stay in this browser session. Export a CSV backup before closing it.")
     if mode == "Sample":
         st.warning("SAMPLE MODE · Fictional SocietyFix Hostel demo. The sample shortlist always contains three records and cannot be saved.")
     if mode == "Live" and not team_access():
