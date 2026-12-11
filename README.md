@@ -104,3 +104,5 @@ Market Research Agent excludes businesses with explicit closure or inactive feat
 With Auto-detect from brief, Map Search uses industry keywords and common workflows to suggest up to three industries. It searches each of them in the selected city and groups the prospects by industry. These are market hypotheses. Choose a specific industry to limit the search.
 
 When a brief has no recognized industry or workflow, Auto-detect still searches broad markets and labels them Industries to explore. The label distinguishes general starting points from matches tied to the brief.
+
+Industry results include a short industry fit note with the workflow where the problem could arise and an outcome to test with the proposed solution. These notes are hypotheses and appear even when no businesses match the industry.

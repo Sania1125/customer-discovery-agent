@@ -59,61 +59,96 @@ CATEGORY_WORDS = {
 # Workflows imply possible markets even when the brief names no industry.
 WORKFLOW_INDUSTRIES = (
     (r"stock[ -]?outs?|out of stock|inventor(?:y|ies)|reorder|stock levels?|stock management",
-     ("Retail and supermarkets", "Pharmacies", "Wholesale and markets", "Warehouses")),
+     ("Retail and supermarkets", "Pharmacies", "Wholesale and markets", "Warehouses"),
+     "identify stock that is running low before orders or sales are missed"),
     (r"queues?|waiting times?|long waits?|wait(?:ing)? too long|token systems?",
-     ("Clinics and hospitals", "Banks and money services", "Restaurants and cafés")),
+     ("Clinics and hospitals", "Banks and money services", "Restaurants and cafés"),
+     "reduce waiting time and give people clearer status updates"),
     (r"appointments?|no[- ]shows?|book(?:ing|ed) slots?|scheduling clients?",
-     ("Clinics and hospitals", "Beauty salons and barbers", "Dentists, laboratories and optical care")),
+     ("Clinics and hospitals", "Beauty salons and barbers", "Dentists, laboratories and optical care"),
+     "prevent missed bookings and make changes easier to record"),
     (r"maintenance complaints?|maintenance requests?|room repairs?|tenant complaints?",
-     ("Hostels", "Hotels", "Real estate and property services")),
+     ("Hostels", "Hotels", "Real estate and property services"),
+     "capture repair requests, assign responsibility, and follow repairs to resolution"),
     (r"parcel tracking|shipment tracking|delivery delays?|dispatch|last[- ]mile",
-     ("Courier, freight and logistics", "Wholesale and markets", "Warehouses")),
+     ("Courier, freight and logistics", "Wholesale and markets", "Warehouses"),
+     "make delivery status visible and give staff earlier notice of delays"),
     (r"purchase orders?|vendor invoices?|supplier payments?|accounts payable",
-     ("Factories and manufacturers", "Wholesale and markets", "Retail and supermarkets")),
+     ("Factories and manufacturers", "Wholesale and markets", "Retail and supermarkets"),
+     "keep supplier bills, approvals, and payment deadlines visible"),
     (r"customer complaints?|complaint tracking|customer feedback|service requests?",
-     ("Retail and supermarkets", "Restaurants and cafés", "Hotels")),
+     ("Retail and supermarkets", "Restaurants and cafés", "Hotels"),
+     "capture service issues and track who is responsible for resolving them"),
     (r"student attendance|parent communication|admissions|fee collection",
-     ("Schools and colleges", "Hostels", "Fitness, sports and recreation")),
+     ("Schools and colleges", "Hostels", "Fitness, sports and recreation"),
+     "keep attendance, admissions, or fee records current so staff can follow up"),
     (r"room booking|room availability|reservations?|booking cancellations?",
-     ("Hotels", "Hostels", "Travel agencies and tour operators")),
+     ("Hotels", "Hostels", "Travel agencies and tour operators"),
+     "keep availability and booking changes in sync to avoid scheduling conflicts"),
     (r"menu|table bookings?|food orders?|kitchen orders?",
-     ("Restaurants and cafés", "Caterers and event venues", "Bakeries, sweets and groceries")),
+     ("Restaurants and cafés", "Caterers and event venues", "Bakeries, sweets and groceries"),
+     "record customer choices accurately and pass confirmed orders to staff"),
     (r"production downtime|machine breakdowns?|equipment maintenance|production scheduling",
-     ("Factories and manufacturers", "Engineering and technical services", "Auto dealers and workshops")),
+     ("Factories and manufacturers", "Engineering and technical services", "Auto dealers and workshops"),
+     "spot maintenance needs earlier and track interruptions to planned work"),
     (r"missed calls?|follow[- ]up|miss(?:ed|ing) leads?|lead tracking",
-     ("Real estate and property services", "Auto dealers and workshops", "Insurance agencies")),
+     ("Real estate and property services", "Auto dealers and workshops", "Insurance agencies"),
+     "record each inquiry and make the next follow-up visible"),
     (r"manual billing|point of sale|digital receipts?|sales reporting|sales records?|cash reconciliation",
-     ("Retail and supermarkets", "Pharmacies", "Restaurants and cafés")),
+     ("Retail and supermarkets", "Pharmacies", "Restaurants and cafés"),
+     "capture transactions and make totals easier to reconcile"),
     (r"paperwork|paper forms?|paper records?|register books?|data entry|spreadsheets?|records? (?:get|are) lost",
-     ("Schools and colleges", "Clinics and hospitals", "Retail and supermarkets")),
+     ("Schools and colleges", "Clinics and hospitals", "Retail and supermarkets"),
+     "find and update records that staff currently keep across paper forms or spreadsheets"),
     (r"website|online presence|online orders?|sell online|digital catalog(?:ue)?|product catalog(?:ue)?",
-     ("Retail and supermarkets", "Clothing, textiles and footwear", "Restaurants and cafés")),
+     ("Retail and supermarkets", "Clothing, textiles and footwear", "Restaurants and cafés"),
+     "publish current offerings and capture customer requests online"),
     (r"promotion|advertis(?:e|ing)|marketing|loyalty|repeat customers?|customer retention|low sales",
-     ("Retail and supermarkets", "Restaurants and cafés", "Beauty salons and barbers")),
+     ("Retail and supermarkets", "Restaurants and cafés", "Beauty salons and barbers"),
+     "measure which promotions bring inquiries or repeat business"),
     (r"schedule shifts?|shift scheduling|staff attendance|payroll|timesheets?",
-     ("Factories and manufacturers", "Restaurants and cafés", "Retail and supermarkets")),
+     ("Factories and manufacturers", "Restaurants and cafés", "Retail and supermarkets"),
+     "keep shifts and attendance records current so managers can spot gaps"),
     (r"missing items?|wrong orders?|mix(?:ed)? up orders?|order status|order tracking",
-     ("Restaurants and cafés", "Laundry and cleaning services", "Courier, freight and logistics")),
+     ("Restaurants and cafés", "Laundry and cleaning services", "Courier, freight and logistics"),
+     "preserve order details and track each item through handoffs"),
     (r"expiry dates?|expired products?|expiration dates?|expir(?:e|ing) stock",
-     ("Pharmacies", "Bakeries, sweets and groceries", "Agriculture and farm supplies")),
+     ("Pharmacies", "Bakeries, sweets and groceries", "Agriculture and farm supplies"),
+     "make approaching expiry dates visible before stock is used or sold"),
     (r"payments? (?:are )?late|late payments?|unpaid bills?|payment reminders?|cash flow",
-     ("Wholesale and markets", "Schools and colleges", "Construction and building supplies")),
+     ("Wholesale and markets", "Schools and colleges", "Construction and building supplies"),
+     "identify overdue accounts and follow up before balances accumulate"),
     (r"whatsapp messages?|messaging apps?|missed messages?|customer messages?|inquiries|enquiries",
-     ("Retail and supermarkets", "Real estate and property services", "Travel agencies and tour operators")),
+     ("Retail and supermarkets", "Real estate and property services", "Travel agencies and tour operators"),
+     "keep incoming customer messages visible until someone responds"),
     (r"repair jobs?|job cards?|spare parts?|service histories|service records?",
-     ("Auto dealers and workshops", "Repair workshops and trades", "Engineering and technical services")),
+     ("Auto dealers and workshops", "Repair workshops and trades", "Engineering and technical services"),
+     "track repair stages, parts, and promised completion dates"),
     (r"waste|overproduction|unsold products?|demand forecasts?|seasonal demand",
-     ("Bakeries, sweets and groceries", "Restaurants and cafés", "Retail and supermarkets")),
+     ("Bakeries, sweets and groceries", "Restaurants and cafés", "Retail and supermarkets"),
+     "compare demand with planned output so staff can reduce unsold stock"),
     (r"customer measurements?|fitting dates?|fitting appointments?",
-     ("Clothing, textiles and footwear", "Furniture and home furnishings")),
+     ("Clothing, textiles and footwear", "Furniture and home furnishings"),
+     "keep customer specifications and fitting changes attached to the same order"),
     (r"renewal reminders?|policy expiry|policy renewals?",
-     ("Insurance agencies", "Fitness, sports and recreation", "IT, software and telecommunications")),
+     ("Insurance agencies", "Fitness, sports and recreation", "IT, software and telecommunications"),
+     "flag contracts or memberships approaching renewal so staff can follow up"),
     (r"quality checks?|quality control|defect tracking|batch tracking",
-     ("Factories and manufacturers", "Bakeries, sweets and groceries", "Pharmacies")),
+     ("Factories and manufacturers", "Bakeries, sweets and groceries", "Pharmacies"),
+     "record inspection results and link problems to the relevant batch"),
 )
 
 
 EXPLORATORY_INDUSTRIES = ("Retail and supermarkets", "Wholesale and markets", "Restaurants and cafés")
+
+
+def matched_workflows(problem, solution):
+    for pattern, industries, objective in WORKFLOW_INDUSTRIES:
+        expression = rf"\b(?:{pattern})\b"
+        if re.search(expression, problem, re.I):
+            yield 6, industries, objective
+        elif re.search(expression, solution, re.I):
+            yield 3, industries, objective
 
 
 def infer_categories(problem, solution, limit=3):
@@ -123,12 +158,9 @@ def infer_categories(problem, solution, limit=3):
         explicit.update(category for category, pattern in CATEGORY_WORDS.items()
                         if re.search(rf"\b(?:{pattern})\b", text, re.I))
     weights = {}
-    for pattern, industries in WORKFLOW_INDUSTRIES:
-        expression = rf"\b(?:{pattern})\b"
-        weight = 6 if re.search(expression, problem, re.I) else 3 if re.search(expression, solution, re.I) else 0
-        if weight:
-            for position, industry in enumerate(industries):
-                weights[industry] = weights.get(industry, 0) + weight - position
+    for weight, industries, _ in matched_workflows(problem, solution):
+        for position, industry in enumerate(industries):
+            weights[industry] = weights.get(industry, 0) + weight - position
     candidates = explicit or weights
     return sorted(candidates, key=lambda industry: (-weights.get(industry, 0), industry.casefold()))[:limit]
 

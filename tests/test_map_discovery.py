@@ -177,3 +177,16 @@ def test_multi_industry_search_shares_the_result_limit_across_markets(monkeypatc
     assert [lead.industry for lead in leads] == markets
     assert len({lead.id for lead in leads}) == 3
     assert len(warnings) == 1
+
+
+def test_industry_fit_explains_where_to_validate_and_what_to_test():
+    from core.industry_fit import industry_fit
+
+    request = SearchRequest(city="Karachi", country="Pakistan", problem="Stockouts cause lost sales.",
+                            solution="Inventory alerts and reorder suggestions.")
+    pharmacy = industry_fit(request, "Pharmacies")
+    retail = industry_fit(request, "Retail and supermarkets")
+    assert "medicine stock checks and supplier orders" in pharmacy
+    assert "shelf restocking and checkout operations" in retail
+    assert "could identify stock that is running low" in pharmacy
+    assert "Ask whether" in industry_fit(request, "Pharmacies", exploratory=True)

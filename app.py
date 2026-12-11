@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 import streamlit as st
 from pydantic import ValidationError
 
+from core.industry_fit import industry_fit
 from core.lead_actions import contact_action, search_url
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
@@ -198,6 +199,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         submitted = st.form_submit_button("Find prospects", type="primary")
     if submitted:
         st.session_state.pop("discovery", None)
+        market_notes = {}
         try:
             request = SearchRequest(**data, limit=limit, language=language)
         except ValidationError as exc:
@@ -216,6 +218,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 leads, warnings = search_mapped_industries(request, categories)
             st.session_state["market_hypotheses"] = categories if automatic else []
             st.session_state["market_exploratory"] = exploratory
+            market_notes = {industry: industry_fit(request, industry, exploratory) for industry in categories}
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
@@ -233,6 +236,9 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                     st.error(str(exc))
                     return
                 status.update(label="Discovery complete", state="complete", expanded=False)
+            market_notes = {industry: industry_fit(request, industry)
+                            for industry in dict.fromkeys(lead.industry for lead in leads)}
+        st.session_state["industry_fit_notes"] = market_notes
         st.session_state["run_id"] = st.session_state.get("run_id", 0) + 1
         st.session_state["discovery"] = (mode, leads, warnings)
 
@@ -245,7 +251,8 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             st.caption(f"{label} · " + " · ".join(markets))
         for warning in warnings:
             st.warning(warning)
-        if not leads:
+        notes = st.session_state.get("industry_fit_notes", {})
+        if not leads and not notes:
             st.info("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
         else:
             detailed = mode == "Sample" or st.sidebar.toggle("Show evidence and save controls", key="lead_details")
@@ -263,13 +270,16 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 ]
                 if not leads:
                     st.info("No prospects from this search match the selected filters.")
-            groups = dict.fromkeys(lead.industry for lead in leads) if len(markets) > 1 else {None: None}
-            for industry in groups:
+            for industry in notes or {None: ""}:
                 if industry:
                     st.subheader(industry)
-                for index, lead in enumerate(leads):
-                    if industry is None or lead.industry == industry:
-                        show_card(lead, index, store, st.session_state["run_id"], detailed)
+                    st.write(notes[industry])
+                matches = [(index, lead) for index, lead in enumerate(leads)
+                           if industry is None or lead.industry == industry]
+                if industry and not matches:
+                    st.caption("No matching businesses shown for this industry.")
+                for index, lead in matches:
+                    show_card(lead, index, store, st.session_state["run_id"], detailed)
 
 
 def team_access():
