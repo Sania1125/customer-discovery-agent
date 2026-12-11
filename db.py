@@ -20,6 +20,7 @@ STATUSES = (
     "Buying interest",
     "Customer",
 )
+CONVERSATION_STATUSES = frozenset(STATUSES[2:])
 COLUMNS = (
     "backup_version", "name", "location", "industry", "status", "notes",
     "evidence_strength", "source_urls", "lead_json", "notes_json",
@@ -100,6 +101,8 @@ class LeadStore:
     def update(self, lead_id: str, status: str, notes: str) -> None:
         if status not in STATUSES:
             raise ValueError("Select a valid tracker status.")
+        if status in CONVERSATION_STATUSES and not notes.strip():
+            raise ValueError("Add a note documenting the conversation, interest, or agreement before saving this status.")
         if len(notes) > MAX_NOTES:
             raise ValueError(f"Keep notes within {MAX_NOTES:,} characters.")
         with self._connect() as database:

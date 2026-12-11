@@ -66,6 +66,8 @@ def render_tracker(store: LeadStore) -> None:
     if not entries:
         st.info("Saved live leads will appear here.")
         return
+    customers = sum(entry.status == "Customer" and bool(entry.notes.strip()) for entry in entries)
+    st.metric("Customers recorded by your team", customers)
     matches = _matches(entries)
     st.caption(f"Showing {len(matches)} of {len(entries)} saved leads")
     if not matches:
@@ -84,17 +86,22 @@ def render_tracker(store: LeadStore) -> None:
                     STATUSES,
                     index=STATUSES.index(entry.status),
                     key=f"tracker_status_{lead.id}",
+                    help="Use Confirmed problem after direct confirmation, Buying interest after expressed interest, "
+                         "and Customer after an actual agreement to use or buy the solution.",
                 )
                 notes = st.text_area(
                     "Conversation notes",
                     value=entry.notes,
                     max_chars=MAX_NOTES,
                     key=f"tracker_notes_{lead.id}",
+                    placeholder="Record the date, their role, and what they confirmed or agreed to.",
                 )
                 if st.form_submit_button("Save status and notes"):
                     try:
                         store.update(lead.id, status, notes)
-                    except (sqlite3.Error, ValueError):
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    except sqlite3.Error:
                         st.error("The change could not be saved. Reload the tracker and try again.")
                     else:
                         st.session_state["tracker_notice"] = f"Updated {lead.name}."

@@ -99,3 +99,14 @@ def test_tracker_updates_only_on_submit(tmp_path, monkeypatch, live_lead):
     assert not app.exception
     assert store.all()[0].status == "Buying interest"
     assert store.all()[0].notes == "Discussed pricing with the administrator."
+
+
+def test_qualification_status_requires_conversation_note(tmp_path, live_lead):
+    store = LeadStore(tmp_path / "qualification.sqlite")
+    store.save(live_lead)
+    for status in ("Confirmed problem", "Buying interest", "Customer"):
+        with pytest.raises(ValueError, match="Add a note"):
+            store.update(live_lead.id, status, " ")
+    assert store.all()[0].status == "Verified prospect"
+    store.update(live_lead.id, "Customer", "11 Dec: owner accepted the paid pilot.")
+    assert store.all()[0].status == "Customer"

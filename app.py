@@ -49,6 +49,7 @@ def show_card(lead, index, store, run_id):
         st.caption(f"Problem evidence {scores.problem} · Solution fit {scores.fit} · Reachability {scores.reachability}")
         signals = [claim for claim in lead.claims if claim.evidence_type == "problem_signal"]
         if signals:
+            st.badge("Reported problem · follow up", color="blue")
             with st.expander("Reported problem signals", expanded=True):
                 for signal_index, claim in enumerate(signals):
                     st.text(claim.claim)
@@ -57,6 +58,7 @@ def show_card(lead, index, store, run_id):
                         st.link_button("Read the source for this report", claim.supporting_source_url,
                                        key=f"report-{run_id}-{index}-{signal_index}")
         else:
+            st.badge("Public listing · research first", color="gray")
             st.caption("Sources identify the organization. No public report of the stated problem was found in these sources.")
         channel_label = "Fictional channel" if lead.sample else "Public channel"
         contacts = [claim for claim in lead.claims if claim.evidence_type == "contact_channel"]
@@ -87,8 +89,8 @@ def show_card(lead, index, store, run_id):
             st.text(f"Likely approver (hypothesis) · {lead.explanation.approver}")
             st.text(lead.explanation.question)
             st.text_area("Edit outreach draft", value=lead.explanation.draft,
-                         key=f"draft-{run_id}-{index}", height=140)
-        if st.button("Save lead", disabled=lead.sample, key=f"save-{run_id}-{index}"):
+                         key=f"draft-{run_id}-{lead.id}", height=140)
+        if st.button("Save lead", disabled=lead.sample, key=f"save-{run_id}-{lead.id}"):
             try:
                 store.save(lead)
                 st.success("Lead saved. Add conversation notes in Saved Leads.")
@@ -214,7 +216,19 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             st.info("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
         else:
             st.subheader(f"{len(leads)} ranked prospects")
-            st.caption("Investigate Priority ranks research leads. Buying interest is established in conversation.")
+            st.caption("Investigate Priority ranks research leads. Confirm interest through outreach and record it in Saved Leads.")
+            if mode != "Sample":
+                with_evidence = sum(any(claim.evidence_type == "problem_signal" for claim in lead.claims) for lead in leads)
+                st.caption(f"{with_evidence} of {len(leads)} have a cited public problem signal.")
+                evidence_only = st.checkbox("Show only prospects with cited problem evidence")
+                contact_only = st.checkbox("Show only prospects with a listed business contact")
+                leads = [
+                    lead for lead in leads
+                    if (not evidence_only or any(claim.evidence_type == "problem_signal" for claim in lead.claims))
+                    and (not contact_only or any(claim.evidence_type == "contact_channel" for claim in lead.claims))
+                ]
+                if not leads:
+                    st.info("No prospects from this search match the selected filters.")
             for index, lead in enumerate(leads):
                 show_card(lead, index, store, st.session_state["run_id"])
 

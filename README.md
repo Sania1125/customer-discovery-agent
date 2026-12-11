@@ -86,3 +86,7 @@ The bundled index is derived from the public [Geofabrik Pakistan extract](https:
 ### Reading problem evidence
 
 Each lead shows what its sources support. A public report can appear as a problem signal with its exact excerpt and source link. The Multan maintenance brief includes a manually reviewed Amna Hall example, based on a BZU accommodation page and a dated retrieval of an undated public review. The original report does not establish the current condition or the complaint workflow. For leads without a relevant report, the card offers a public review search link.
+
+### Qualifying prospects
+
+Filter a search to show leads with a cited problem signal or a listed public business contact. A published report is a reason to follow up. Set Confirmed problem after direct confirmation, Buying interest after the prospect expresses interest, and Customer once they agree to use or buy the solution. These statuses require a conversation note in the tracker.
