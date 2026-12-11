@@ -102,3 +102,5 @@ Search results start with each prospect’s name and two actions. Search live op
 Market Research Agent excludes businesses with explicit closure or inactive feature markers in map data, and skips live web-search candidates whose sources identify them as permanently closed. The app cannot verify operating status when sources omit it. Use Search live to check the current listing before contacting.
 
 With Auto-detect from brief, Map Search uses industry keywords and common workflows to suggest up to three industries. It searches each of them in the selected city and groups the prospects by industry. These are market hypotheses. Choose a specific industry to limit the search.
+
+When a brief has no recognized industry or workflow, Auto-detect still searches broad markets and labels them Industries to explore. The label distinguishes general starting points from matches tied to the brief.

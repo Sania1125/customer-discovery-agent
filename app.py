@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from core.lead_actions import contact_action, search_url
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
-from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_categories, map_leads, nearby_window, query_map
+from core.map_discovery import CATEGORIES, EXPLORATORY_INDUSTRIES, PAKISTAN_AREAS, boundary, infer_categories, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
 from core.pakistan_index import PAKISTAN_CITIES, city_center, index_records
 from core.reviewed_evidence import add_reviewed_evidence
@@ -209,12 +209,13 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         elif mode == "Map Search":
             automatic = category == "Auto-detect from brief"
             categories = infer_categories(request.problem, request.solution) if automatic else [category]
-            if not categories:
-                st.info("Add a specific workflow or problem, such as stockouts or missed appointments, to find likely markets.")
-                return
+            exploratory = not categories
+            if exploratory:
+                categories = EXPLORATORY_INDUSTRIES
             with st.spinner("Searching likely industries for this brief…"):
                 leads, warnings = search_mapped_industries(request, categories)
             st.session_state["market_hypotheses"] = categories if automatic else []
+            st.session_state["market_exploratory"] = exploratory
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
@@ -240,7 +241,8 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         _, leads, warnings = stored
         markets = st.session_state.get("market_hypotheses", []) if mode == "Map Search" else []
         if markets:
-            st.caption("Possible industries · " + " · ".join(markets))
+            label = "Industries to explore" if st.session_state.get("market_exploratory") else "Possible industries"
+            st.caption(f"{label} · " + " · ".join(markets))
         for warning in warnings:
             st.warning(warning)
         if not leads:

@@ -44,3 +44,22 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     app.sidebar.radio[1].set_value("Saved Leads").run()
     assert not app.exception
     assert not any("Sample Hostel" in heading.value for heading in app.subheader)
+
+
+def test_unmatched_brief_runs_exploratory_search(tmp_path, monkeypatch):
+    from core import map_discovery
+    from core.llm_providers import ProviderError
+
+    def offline(*args):
+        raise ProviderError("Unavailable")
+
+    monkeypatch.setattr(map_discovery, "query_map", offline)
+    monkeypatch.setenv("DISCOVERY_DB_PATH", str(tmp_path / "tracker.sqlite3"))
+    app = AppTest.from_file(str(APP)).run()
+    app.text_area[0].set_value("Teams disagree on what to prioritize.")
+    app.text_area[1].set_value("A shared decision board.")
+    next(field for field in app.selectbox if field.label == "City").select("Karachi")
+    next(button for button in app.button if button.label == "Find prospects").click().run()
+    assert not app.exception
+    assert any(line.value.startswith("Industries to explore") for line in app.caption)
+    assert app.subheader

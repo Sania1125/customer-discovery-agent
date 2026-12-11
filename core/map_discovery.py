@@ -82,9 +82,38 @@ WORKFLOW_INDUSTRIES = (
      ("Factories and manufacturers", "Engineering and technical services", "Auto dealers and workshops")),
     (r"missed calls?|follow[- ]up|miss(?:ed|ing) leads?|lead tracking",
      ("Real estate and property services", "Auto dealers and workshops", "Insurance agencies")),
-    (r"manual billing|point of sale|digital receipts?|sales reporting",
+    (r"manual billing|point of sale|digital receipts?|sales reporting|sales records?|cash reconciliation",
      ("Retail and supermarkets", "Pharmacies", "Restaurants and cafés")),
+    (r"paperwork|paper forms?|paper records?|register books?|data entry|spreadsheets?|records? (?:get|are) lost",
+     ("Schools and colleges", "Clinics and hospitals", "Retail and supermarkets")),
+    (r"website|online presence|online orders?|sell online|digital catalog(?:ue)?|product catalog(?:ue)?",
+     ("Retail and supermarkets", "Clothing, textiles and footwear", "Restaurants and cafés")),
+    (r"promotion|advertis(?:e|ing)|marketing|loyalty|repeat customers?|customer retention|low sales",
+     ("Retail and supermarkets", "Restaurants and cafés", "Beauty salons and barbers")),
+    (r"schedule shifts?|shift scheduling|staff attendance|payroll|timesheets?",
+     ("Factories and manufacturers", "Restaurants and cafés", "Retail and supermarkets")),
+    (r"missing items?|wrong orders?|mix(?:ed)? up orders?|order status|order tracking",
+     ("Restaurants and cafés", "Laundry and cleaning services", "Courier, freight and logistics")),
+    (r"expiry dates?|expired products?|expiration dates?|expir(?:e|ing) stock",
+     ("Pharmacies", "Bakeries, sweets and groceries", "Agriculture and farm supplies")),
+    (r"payments? (?:are )?late|late payments?|unpaid bills?|payment reminders?|cash flow",
+     ("Wholesale and markets", "Schools and colleges", "Construction and building supplies")),
+    (r"whatsapp messages?|messaging apps?|missed messages?|customer messages?|inquiries|enquiries",
+     ("Retail and supermarkets", "Real estate and property services", "Travel agencies and tour operators")),
+    (r"repair jobs?|job cards?|spare parts?|service histories|service records?",
+     ("Auto dealers and workshops", "Repair workshops and trades", "Engineering and technical services")),
+    (r"waste|overproduction|unsold products?|demand forecasts?|seasonal demand",
+     ("Bakeries, sweets and groceries", "Restaurants and cafés", "Retail and supermarkets")),
+    (r"customer measurements?|fitting dates?|fitting appointments?",
+     ("Clothing, textiles and footwear", "Furniture and home furnishings")),
+    (r"renewal reminders?|policy expiry|policy renewals?",
+     ("Insurance agencies", "Fitness, sports and recreation", "IT, software and telecommunications")),
+    (r"quality checks?|quality control|defect tracking|batch tracking",
+     ("Factories and manufacturers", "Bakeries, sweets and groceries", "Pharmacies")),
 )
+
+
+EXPLORATORY_INDUSTRIES = ("Retail and supermarkets", "Wholesale and markets", "Restaurants and cafés")
 
 
 def infer_categories(problem, solution, limit=3):
