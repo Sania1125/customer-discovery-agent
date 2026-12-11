@@ -88,3 +88,17 @@ def test_reviewed_signal_matches_city_and_maintenance_problem():
     assert "current status" in signal.claim
     assert add_reviewed_evidence(request.model_copy(update={"city": "Karachi"}), "Hostels", []) == []
     assert add_reviewed_evidence(request.model_copy(update={"problem": "Hostel billing takes too long."}), "Hostels", []) == []
+
+
+def test_expanded_industries_and_other_businesses_are_classified():
+    from core.industries import CATEGORIES, OTHER, mapped_tags, overpass_filters
+    from core.map_discovery import infer_category
+
+    assert len(CATEGORIES) == 37
+    assert mapped_tags({"shop": "car_repair"}) == {"Auto dealers and workshops": ("shop", "car_repair")}
+    assert mapped_tags({"man_made": "works"}) == {"Factories and manufacturers": ("man_made", "works")}
+    assert mapped_tags({"office": "it"}) == {"IT, software and telecommunications": ("office", "it")}
+    assert mapped_tags({"shop": "musical_instrument"}) == {OTHER: ("shop", "musical_instrument")}
+    assert mapped_tags({"shop": "vacant"}) == {}
+    assert any("vacant" in clause and "chemist" in clause for clause in overpass_filters(OTHER))
+    assert infer_category("Local bakeries need inventory alerts.", "") == "Bakeries, sweets and groceries"

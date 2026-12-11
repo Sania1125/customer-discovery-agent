@@ -8,22 +8,13 @@ from datetime import datetime, timezone
 import requests
 
 from core.explain import ExplanationChoice, build_explanation
+from core.industries import CATEGORIES, mapped_tags, overpass_filters
 from core.llm_providers import ProviderError
 from core.resolve import normalized_name
 from core.safety import suspicious
 from core.scoring import rank, score
 from schemas import Claim, Lead, Source
 
-CATEGORIES = {
-    "Hostels": (("tourism", "hostel"), ("building", "dormitory"), ("amenity", "student_accommodation")),
-    "Pharmacies": (("amenity", "pharmacy"), ("shop", "chemist")),
-    "Schools and colleges": (("amenity", "school"), ("amenity", "college"), ("amenity", "university")),
-    "Restaurants and cafés": (("amenity", "restaurant"), ("amenity", "cafe"), ("amenity", "fast_food")),
-    "Hotels": (("tourism", "hotel"), ("tourism", "guest_house")),
-    "Clinics and hospitals": (("amenity", "clinic"), ("amenity", "hospital"), ("healthcare", "clinic")),
-    "Retail and supermarkets": (("shop", "supermarket"), ("shop", "convenience"), ("shop", "department_store")),
-    "Warehouses": (("building", "warehouse"), ("industrial", "warehouse")),
-}
 CATEGORY_WORDS = {
     "Hostels": r"hostels?|dormitor(?:y|ies)|student accommodation",
     "Pharmacies": r"pharmac(?:y|ies|ists?)|chemists?|medical stores?",
@@ -33,6 +24,34 @@ CATEGORY_WORDS = {
     "Clinics and hospitals": r"clinics?|hospitals?",
     "Retail and supermarkets": r"retail(?:ers?)?|supermarkets?|grocery stores?",
     "Warehouses": r"warehous(?:e|es|ing)|distribution cent(?:er|re)s?",
+    "Agriculture and farm supplies": r"agriculture|farm supplies|agricultural supplies|seed dealers?",
+    "Auto dealers and workshops": r"auto workshops?|car repairs?|mechanics?|car dealers?",
+    "Bakeries, sweets and groceries": r"baker(?:y|ies)|sweet shops?|butcher shops?",
+    "Banks and money services": r"banks?|money exchang(?:e|ers?)",
+    "Beauty salons and barbers": r"salons?|barbers?|hairdressers?",
+    "Books, stationery and printing": r"stationery|bookshops?|printing presses?",
+    "Caterers and event venues": r"caterers?|banquet halls?|event venues?",
+    "Clothing, textiles and footwear": r"clothing stores?|tailors?|shoe shops?|fabric shops?",
+    "Construction and building supplies": r"construction companies|building supplies|hardware stores?",
+    "Courier, freight and logistics": r"couriers?|logistics companies|freight forwarders?",
+    "Dentists, laboratories and optical care": r"dentists?|dental practices?|diagnostic laborator(?:y|ies)|opticians?",
+    "Electronics, computers and phones": r"electronics stores?|mobile phone shops?|computer shops?",
+    "Engineering and technical services": r"engineering firms?|surveyors?",
+    "Factories and manufacturers": r"factor(?:y|ies)|manufacturers?|textile mills?",
+    "Fitness, sports and recreation": r"gyms?|fitness cent(?:er|re)s?|sports clubs?",
+    "Fuel stations and energy": r"petrol pumps?|fuel stations?|energy suppliers?",
+    "Furniture and home furnishings": r"furniture shops?|carpenters?|upholsterers?",
+    "Insurance agencies": r"insurance",
+    "IT, software and telecommunications": r"software houses?|it firms?|telecom(?:munications)?",
+    "Jewellery, watches and gifts": r"jewell?ers?|jewell?ery shops?|gift shops?|florists?",
+    "Laundry and cleaning services": r"laundr(?:y|ies)|dry clean(?:ers?|ing)",
+    "Legal and accounting services": r"law firms?|lawyers?|accounting firms?|accountants?",
+    "Marketing, media and creative services": r"marketing agenc(?:y|ies)|advertising agenc(?:y|ies)|photographers?",
+    "Pet shops and veterinary services": r"pet shops?|veterinar(?:y|ians?)|vets?",
+    "Real estate and property services": r"real estate|property agents?",
+    "Repair workshops and trades": r"appliance repairs?|locksmiths?",
+    "Travel agencies and tour operators": r"travel agenc(?:y|ies)|tour operators?",
+    "Wholesale and markets": r"wholesal(?:e|ers?)|wholesale markets?",
 }
 
 
@@ -133,7 +152,7 @@ def query_map(area, category):
     else:
         prefix = ""
         scope = "(" + ",".join(map(str, area)) + ")"
-    clauses = "".join(f'nwr{scope}["{key}"="{value}"]["name"];' for key, value in CATEGORIES[category])
+    clauses = "".join(f'nwr{scope}{filters}["name"];' for filters in overpass_filters(category))
     query = f"[out:json][timeout:18];{prefix}({clauses});out tags 130;"
     try:
         body = get_json(MAP_ENDPOINT, {"data": query}, timeout=(5, 23))
@@ -154,7 +173,7 @@ def map_leads(request, category, relation_id, area_label, records, retrieved_at=
         tags = element.get("tags") or {}
         name = tags.get("name", "").strip()
         kind, element_id = element.get("type"), element.get("id")
-        match = next(((key, value) for key, value in CATEGORIES[category] if tags.get(key) == value), None)
+        match = mapped_tags(tags).get(category)
         if (not name or not match or len(name) > 160 or suspicious(name)
                 or kind not in {"node", "way", "relation"}
                 or not isinstance(element_id, int) or element_id <= 0):

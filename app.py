@@ -153,7 +153,10 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 "country": st.text_input("Country", value="Pakistan", key="country", max_chars=100),
             }
             if mode == "Map Search":
-                category = st.selectbox("Mapped industry", ("Auto-detect from brief", *CATEGORIES))
+                category = st.selectbox(
+                    "Mapped industry", ("Auto-detect from brief", *CATEGORIES),
+                    help="Type to filter industries. Choose Other mapped businesses for specialty shops, offices, and trades.",
+                )
             else:
                 data["industry"] = st.text_input("Target industry (optional)", key="industry", max_chars=120)
         limit = st.slider("Number of leads", 3, 20, 5)

@@ -13,10 +13,9 @@ from tempfile import TemporaryDirectory
 import osmium
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.map_discovery import CATEGORIES
+from core.industries import mapped_tags
 from core.pakistan_index import SCHEMA, city_key
 
-TAG_CATEGORIES = {tag: category for category, tags in CATEGORIES.items() for tag in tags}
 PLACES = {"city": 0, "town": 1, "municipality": 2, "village": 3, "hamlet": 4}
 
 
@@ -29,10 +28,7 @@ class IndexBuilder(osmium.SimpleHandler):
         name = row.tags.get("name:en") or row.tags.get("name")
         if not name or len(name) > 160:
             return
-        category = next((category for (key, value), category in TAG_CATEGORIES.items()
-                         if row.tags.get(key) == value), None)
-        if category:
-            key, value = next((key, value) for key, value in CATEGORIES[category] if row.tags.get(key) == value)
+        for category, (key, value) in mapped_tags(dict(row.tags)).items():
             self.db.execute("INSERT INTO prospects VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
                 category, lat, lon, kind, row.id, name, key, value, row.tags.get("contact:phone", ""),
             ))
@@ -44,13 +40,13 @@ class IndexBuilder(osmium.SimpleHandler):
                 self.db.execute("INSERT INTO places VALUES (?, ?, ?, ?, ?)", (alias, PLACES[place], name, lat, lon))
 
     def node(self, row):
-        if row.location.valid():
+        if (row.tags.get("name") or row.tags.get("name:en")) and row.location.valid():
             self.feature("node", row, row.location.lat, row.location.lon)
 
     def way(self, row):
         if not (row.tags.get("name") or row.tags.get("name:en")):
             return
-        if row.tags.get("place") not in PLACES and not any(row.tags.get(k) == v for k, v in TAG_CATEGORIES):
+        if row.tags.get("place") not in PLACES and not mapped_tags(dict(row.tags)):
             return
         coords = [(node.location.lat, node.location.lon) for node in row.nodes if node.location.valid()]
         if coords:

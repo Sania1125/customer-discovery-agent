@@ -92,3 +92,7 @@ Each lead shows what its sources support. A public report can appear as a proble
 Filter a search to show leads with a cited problem signal or a listed public business contact. A published report is a reason to follow up. Set Confirmed problem after direct confirmation, Buying interest after the prospect expresses interest, and Customer once they agree to use or buy the solution. These statuses require a conversation note in the tracker.
 
 Search starts with a blank brief. The searchable City dropdown uses Pakistani city, town, and municipality names from the coverage index. Type a name and press Enter if it is missing from the list.
+
+### Industry coverage
+
+The searchable industry dropdown contains 37 choices, from agriculture and manufacturing to finance, logistics, retail, education, and healthcare. Other mapped businesses covers named shops, offices, and trades outside the dedicated categories. Search results depend on name and industry tags in OpenStreetMap. Online-only, informal, and unmapped businesses can be missing.
