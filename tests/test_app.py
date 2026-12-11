@@ -16,6 +16,8 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     assert [field.value for field in app.text_area] == ["", ""]
     city = next(field for field in app.selectbox if field.label == "City")
     assert city.value is None
+    assert len(city.options) == 20
+    assert city.options == sorted(set(city.options), key=str.casefold)
     assert {"Karachi", "Lahore", "Islamabad", "Quetta", "Sialkot"} <= set(city.options)
     assert not any("example" in button.label.casefold() for button in app.button)
     app.sidebar.radio[0].set_value("Sample").run()

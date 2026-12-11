@@ -15,7 +15,7 @@ from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
 from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_category, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
-from core.pakistan_index import city_center, index_records, pakistan_cities
+from core.pakistan_index import PAKISTAN_CITIES, city_center, index_records
 from core.reviewed_evidence import add_reviewed_evidence
 from core.search_providers import SerperProvider
 from db import LeadStore
@@ -158,7 +158,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             data = {
                 "problem": st.text_area("Problem to solve", key="problem", max_chars=2000),
                 "solution": st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000),
-                "city": st.selectbox("City", pakistan_cities(), index=None, key="city_picker",
+                "city": st.selectbox("City", PAKISTAN_CITIES, index=None, key="city_picker",
                                      placeholder="Select or type a city", accept_new_options=True) or "",
                 "country": st.text_input("Country", value="Pakistan", key="country", max_chars=100),
             }
