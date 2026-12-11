@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 import streamlit as st
 from pydantic import ValidationError
 
+from core.lead_actions import contact_action, search_url
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
 from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_category, map_leads, nearby_window, query_map
@@ -32,10 +33,19 @@ def setting(name, default=""):
         return default
 
 
-def show_card(lead, index, store, run_id):
+def show_card(lead, index, store, run_id, detailed):
     scores = lead.scores
     with st.container(border=True):
         st.subheader(lead.name)
+        if not lead.sample:
+            search_column, contact_column = st.columns(2)
+            with search_column:
+                st.link_button("Search live", search_url(lead), key=f"search-{run_id}-{index}")
+            with contact_column:
+                label, url = contact_action(lead)
+                st.link_button(label, url, key=f"contact-{run_id}-{index}")
+        if not detailed:
+            return
         st.caption(f"{lead.location} · {lead.industry}")
         if lead.sample:
             st.badge("SAMPLE", color="orange")
@@ -214,9 +224,10 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         if not leads:
             st.info("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
         else:
-            st.subheader(f"{len(leads)} ranked prospects")
-            st.caption("Investigate Priority ranks research leads. Confirm interest through outreach and record it in Saved Leads.")
-            if mode != "Sample":
+            detailed = mode == "Sample" or st.sidebar.toggle("Show evidence and save controls", key="lead_details")
+            if detailed:
+                st.subheader(f"{len(leads)} ranked prospects")
+            if mode != "Sample" and detailed:
                 with_evidence = sum(any(claim.evidence_type == "problem_signal" for claim in lead.claims) for lead in leads)
                 st.caption(f"{with_evidence} of {len(leads)} have a cited public problem signal.")
                 evidence_only = st.checkbox("Show only prospects with cited problem evidence")
@@ -229,7 +240,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 if not leads:
                     st.info("No prospects from this search match the selected filters.")
             for index, lead in enumerate(leads):
-                show_card(lead, index, store, st.session_state["run_id"])
+                show_card(lead, index, store, st.session_state["run_id"], detailed)
 
 
 def team_access():

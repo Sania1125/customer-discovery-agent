@@ -102,3 +102,23 @@ def test_expanded_industries_and_other_businesses_are_classified():
     assert mapped_tags({"shop": "vacant"}) == {}
     assert any("vacant" in clause and "chemist" in clause for clause in overpass_filters(OTHER))
     assert infer_category("Local bakeries need inventory alerts.", "") == "Bakeries, sweets and groceries"
+
+
+def test_public_contact_actions_never_require_an_invented_number():
+    from urllib.parse import parse_qs, urlsplit
+    from core.lead_actions import contact_action, search_url
+
+    request = SearchRequest(**PRESET)
+    items = [{"type": "node", "id": 12, "tags": {
+        "name": "Fixture Residence", "tourism": "hostel", "contact:phone": "+92 61 1234567",
+    }}]
+    lead, = map_leads(request, "Hostels", 16117504, "Near Multan, Pakistan (city-center map window)", items)
+    assert contact_action(lead) == ("Call business", "tel:+92611234567")
+    query, = parse_qs(urlsplit(search_url(lead)).query)["q"]
+    assert query == '"Fixture Residence" Multan, Pakistan'
+
+    items[0]["tags"].pop("contact:phone")
+    no_phone, = map_leads(request, "Hostels", 16117504, "Multan, Pakistan", items)
+    label, url = contact_action(no_phone)
+    assert label == "Find contact"
+    assert "official website contact phone" in parse_qs(urlsplit(url).query)["q"][0]
