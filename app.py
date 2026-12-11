@@ -2,6 +2,8 @@
 import hashlib
 import hmac
 import os
+from concurrent.futures import ThreadPoolExecutor
+from itertools import zip_longest
 from sqlite3 import Error as SQLiteError
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,7 +15,7 @@ from pydantic import ValidationError
 from core.lead_actions import contact_action, search_url
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
-from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_category, map_leads, nearby_window, query_map
+from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_categories, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
 from core.pakistan_index import PAKISTAN_CITIES, city_center, index_records
 from core.reviewed_evidence import add_reviewed_evidence
@@ -149,6 +151,28 @@ def city_prospects(request, category):
     return [], ["No matching listings were found in the available map data for this area and industry."]
 
 
+def search_mapped_industries(request, categories):
+    def prospects(category):
+        try:
+            leads, warnings = city_prospects(request, category)
+        except ProviderError as exc:
+            leads, warnings = [], [str(exc)]
+        return add_reviewed_evidence(request, category, leads), warnings
+
+    if len(categories) == 1:
+        return prospects(categories[0])
+
+    with ThreadPoolExecutor(max_workers=len(categories)) as pool:
+        results = list(pool.map(prospects, categories))
+    combined = {}
+    for row in zip_longest(*(leads for leads, _ in results)):
+        for lead in row:
+            if lead is not None:
+                combined.setdefault(lead.id, lead)
+    warnings = list(dict.fromkeys(message for _, messages in results for message in messages))
+    return list(combined.values())[:request.limit], warnings
+
+
 def search_page(mode, store, serper_key, openai_key, provider, model):
     st.title("Market Research Agent")
     st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
@@ -183,19 +207,14 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
         if mode == "Sample":
             leads, warnings = sample_leads(request), []
         elif mode == "Map Search":
-            if category == "Auto-detect from brief":
-                category = infer_category(request.problem, request.solution)
-                if not category:
-                    st.info("Choose a mapped industry for this brief so the search can find relevant organizations.")
-                    return
-            st.caption(f"Searching mapped industry · {category}")
-            with st.spinner("Checking current map listings in the selected area…"):
-                try:
-                    leads, warnings = city_prospects(request, category)
-                    leads = add_reviewed_evidence(request, category, leads)
-                except ProviderError as exc:
-                    st.error(str(exc))
-                    return
+            automatic = category == "Auto-detect from brief"
+            categories = infer_categories(request.problem, request.solution) if automatic else [category]
+            if not categories:
+                st.info("Add a specific workflow or problem, such as stockouts or missed appointments, to find likely markets.")
+                return
+            with st.spinner("Searching likely industries for this brief…"):
+                leads, warnings = search_mapped_industries(request, categories)
+            st.session_state["market_hypotheses"] = categories if automatic else []
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
@@ -219,6 +238,9 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
     stored = st.session_state.get("discovery")
     if stored and stored[0] == mode:
         _, leads, warnings = stored
+        markets = st.session_state.get("market_hypotheses", []) if mode == "Map Search" else []
+        if markets:
+            st.caption("Possible industries · " + " · ".join(markets))
         for warning in warnings:
             st.warning(warning)
         if not leads:
@@ -239,8 +261,13 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 ]
                 if not leads:
                     st.info("No prospects from this search match the selected filters.")
-            for index, lead in enumerate(leads):
-                show_card(lead, index, store, st.session_state["run_id"], detailed)
+            groups = dict.fromkeys(lead.industry for lead in leads) if len(markets) > 1 else {None: None}
+            for industry in groups:
+                if industry:
+                    st.subheader(industry)
+                for index, lead in enumerate(leads):
+                    if industry is None or lead.industry == industry:
+                        show_card(lead, index, store, st.session_state["run_id"], detailed)
 
 
 def team_access():

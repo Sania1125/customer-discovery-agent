@@ -55,11 +55,11 @@ def test_known_cities_do_not_need_external_geocoder():
 
 
 def test_map_industry_infers_the_changed_brief():
-    from core.map_discovery import infer_category
+    from core.map_discovery import infer_categories
 
-    assert infer_category("Pharmacies run out of stock.", "Inventory dashboard") == "Pharmacies"
-    assert infer_category("Customers wait too long.", "Restaurant queue dashboard") == "Restaurants and cafés"
-    assert infer_category("We want an online dashboard.", "Operations app") is None
+    assert infer_categories("Pharmacies run out of stock.", "Inventory dashboard") == ["Pharmacies"]
+    assert infer_categories("Customers wait too long.", "Restaurant queue dashboard") == ["Restaurants and cafés"]
+    assert infer_categories("We want an online dashboard.", "Operations app") == []
 
 
 def test_pakistan_map_index_supplies_real_figures_when_provider_is_down(monkeypatch):
@@ -92,7 +92,7 @@ def test_reviewed_signal_matches_city_and_maintenance_problem():
 
 def test_expanded_industries_and_other_businesses_are_classified():
     from core.industries import CATEGORIES, OTHER, mapped_tags, overpass_filters
-    from core.map_discovery import infer_category
+    from core.map_discovery import infer_categories
 
     assert len(CATEGORIES) == 37
     assert mapped_tags({"shop": "car_repair"}) == {"Auto dealers and workshops": ("shop", "car_repair")}
@@ -101,7 +101,7 @@ def test_expanded_industries_and_other_businesses_are_classified():
     assert mapped_tags({"shop": "musical_instrument"}) == {OTHER: ("shop", "musical_instrument")}
     assert mapped_tags({"shop": "vacant"}) == {}
     assert any("vacant" in clause and "chemist" in clause for clause in overpass_filters(OTHER))
-    assert infer_category("Local bakeries need inventory alerts.", "") == "Bakeries, sweets and groceries"
+    assert infer_categories("Local bakeries need inventory alerts.", "") == ["Bakeries, sweets and groceries"]
 
 
 def test_public_contact_actions_never_require_an_invented_number():
@@ -144,3 +144,36 @@ def test_named_public_closure_does_not_treat_temporary_closure_as_permanent():
     assert source_marks_closed("Central Shop", SimpleNamespace(title="Central Shop", snippet="Central Shop is permanently closed."))
     assert not source_marks_closed("Central Shop", SimpleNamespace(title="Central Shop", snippet="Central Shop is temporarily closed."))
     assert not source_marks_closed("Central Shop", SimpleNamespace(title="Central Shop", snippet="A nearby store is permanently closed."))
+
+
+
+def test_auto_detect_finds_multiple_markets_from_workflow_without_industry_names():
+    from core.map_discovery import infer_categories
+
+    assert infer_categories("Stockouts result in lost sales.", "Reorder alerts") == [
+        "Retail and supermarkets", "Pharmacies", "Wholesale and markets",
+    ]
+    assert infer_categories("Customers miss appointments.", "Automated reminders") == [
+        "Clinics and hospitals", "Beauty salons and barbers", "Dentists, laboratories and optical care",
+    ]
+    assert infer_categories("Pharmacies and supermarkets face stockouts.", "Stock dashboard") == [
+        "Retail and supermarkets", "Pharmacies",
+    ]
+
+
+def test_multi_industry_search_shares_the_result_limit_across_markets(monkeypatch):
+    import app
+    from core.llm_providers import ProviderError
+    from core.map_discovery import infer_categories
+
+    def unavailable(*args):
+        raise ProviderError("Unavailable")
+
+    monkeypatch.setattr(app, "cached_map", unavailable)
+    request = SearchRequest(city="Karachi", country="Pakistan", problem="Stockouts cause lost sales.",
+                            solution="Inventory alerts and reorder suggestions.", limit=3)
+    markets = infer_categories(request.problem, request.solution)
+    leads, warnings = app.search_mapped_industries(request, markets)
+    assert [lead.industry for lead in leads] == markets
+    assert len({lead.id for lead in leads}) == 3
+    assert len(warnings) == 1

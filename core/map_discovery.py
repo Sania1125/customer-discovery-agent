@@ -56,13 +56,52 @@ CATEGORY_WORDS = {
 }
 
 
-def infer_category(problem, solution):
+# Workflows imply possible markets even when the brief names no industry.
+WORKFLOW_INDUSTRIES = (
+    (r"stock[ -]?outs?|out of stock|inventor(?:y|ies)|reorder|stock levels?|stock management",
+     ("Retail and supermarkets", "Pharmacies", "Wholesale and markets", "Warehouses")),
+    (r"queues?|waiting times?|long waits?|wait(?:ing)? too long|token systems?",
+     ("Clinics and hospitals", "Banks and money services", "Restaurants and cafés")),
+    (r"appointments?|no[- ]shows?|book(?:ing|ed) slots?|scheduling clients?",
+     ("Clinics and hospitals", "Beauty salons and barbers", "Dentists, laboratories and optical care")),
+    (r"maintenance complaints?|maintenance requests?|room repairs?|tenant complaints?",
+     ("Hostels", "Hotels", "Real estate and property services")),
+    (r"parcel tracking|shipment tracking|delivery delays?|dispatch|last[- ]mile",
+     ("Courier, freight and logistics", "Wholesale and markets", "Warehouses")),
+    (r"purchase orders?|vendor invoices?|supplier payments?|accounts payable",
+     ("Factories and manufacturers", "Wholesale and markets", "Retail and supermarkets")),
+    (r"customer complaints?|complaint tracking|customer feedback|service requests?",
+     ("Retail and supermarkets", "Restaurants and cafés", "Hotels")),
+    (r"student attendance|parent communication|admissions|fee collection",
+     ("Schools and colleges", "Hostels", "Fitness, sports and recreation")),
+    (r"room booking|room availability|reservations?|booking cancellations?",
+     ("Hotels", "Hostels", "Travel agencies and tour operators")),
+    (r"menu|table bookings?|food orders?|kitchen orders?",
+     ("Restaurants and cafés", "Caterers and event venues", "Bakeries, sweets and groceries")),
+    (r"production downtime|machine breakdowns?|equipment maintenance|production scheduling",
+     ("Factories and manufacturers", "Engineering and technical services", "Auto dealers and workshops")),
+    (r"missed calls?|follow[- ]up|miss(?:ed|ing) leads?|lead tracking",
+     ("Real estate and property services", "Auto dealers and workshops", "Insurance agencies")),
+    (r"manual billing|point of sale|digital receipts?|sales reporting",
+     ("Retail and supermarkets", "Pharmacies", "Restaurants and cafés")),
+)
+
+
+def infer_categories(problem, solution, limit=3):
+    """Prefer industries named in the brief, then infer markets from workflows."""
+    explicit = set()
     for text in (problem, solution):
-        matches = [category for category, pattern in CATEGORY_WORDS.items()
-                   if re.search(rf"\b(?:{pattern})\b", text, re.I)]
-        if matches:
-            return matches[0] if len(matches) == 1 else None
-    return None
+        explicit.update(category for category, pattern in CATEGORY_WORDS.items()
+                        if re.search(rf"\b(?:{pattern})\b", text, re.I))
+    weights = {}
+    for pattern, industries in WORKFLOW_INDUSTRIES:
+        expression = rf"\b(?:{pattern})\b"
+        weight = 6 if re.search(expression, problem, re.I) else 3 if re.search(expression, solution, re.I) else 0
+        if weight:
+            for position, industry in enumerate(industries):
+                weights[industry] = weights.get(industry, 0) + weight - position
+    candidates = explicit or weights
+    return sorted(candidates, key=lambda industry: (-weights.get(industry, 0), industry.casefold()))[:limit]
 
 
 GEOCODER = "https://nominatim.openstreetmap.org/search"
