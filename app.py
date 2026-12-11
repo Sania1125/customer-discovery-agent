@@ -14,7 +14,7 @@ from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
 from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_category, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
-from core.pakistan_index import city_center, index_records
+from core.pakistan_index import city_center, index_records, pakistan_cities
 from core.reviewed_evidence import add_reviewed_evidence
 from core.search_providers import SerperProvider
 from db import LeadStore
@@ -30,11 +30,6 @@ def setting(name, default=""):
         return st.secrets.get(name, default)
     except FileNotFoundError:
         return default
-
-
-def load_preset():
-    for field, value in PRESET.items():
-        st.session_state[field] = value
 
 
 def show_card(lead, index, store, run_id):
@@ -147,24 +142,25 @@ def city_prospects(request, category):
 def search_page(mode, store, serper_key, openai_key, provider, model):
     st.title("Market Research Agent")
     st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
-    st.button("Load Multan hostel example", on_click=load_preset)
     with st.form("search"):
-        st.text_area("Problem to solve", key="problem", max_chars=2000)
-        st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000)
-        st.text_input("City", key="city", max_chars=100)
-        st.text_input("Country", key="country", max_chars=100)
-        if mode == "Map Search":
-            category = st.selectbox("Mapped industry", ("Auto-detect from brief", *CATEGORIES))
-        else:
-            st.text_input("Target industry (optional)", key="industry", max_chars=120)
+        data = PRESET if mode == "Sample" else {}
+        if mode != "Sample":
+            data = {
+                "problem": st.text_area("Problem to solve", key="problem", max_chars=2000),
+                "solution": st.text_area("Proposed digital solution and main features", key="solution", max_chars=2000),
+                "city": st.selectbox("City", pakistan_cities(), index=None, key="city_picker",
+                                     placeholder="Select or type a city", accept_new_options=True) or "",
+                "country": st.text_input("Country", value="Pakistan", key="country", max_chars=100),
+            }
+            if mode == "Map Search":
+                category = st.selectbox("Mapped industry", ("Auto-detect from brief", *CATEGORIES))
+            else:
+                data["industry"] = st.text_input("Target industry (optional)", key="industry", max_chars=120)
         limit = st.slider("Number of leads", 3, 20, 5)
         language = st.selectbox("Outreach language", ("English", "Roman Urdu"))
         submitted = st.form_submit_button("Find prospects", type="primary")
     if submitted:
         st.session_state.pop("discovery", None)
-        data = {field: st.session_state.get(field, "") for field in PRESET}
-        if mode == "Sample":
-            data = PRESET
         try:
             request = SearchRequest(**data, limit=limit, language=language)
         except ValidationError as exc:
@@ -284,8 +280,6 @@ def main():
                    "Saved map leads stay in this browser session. Export a CSV backup before closing it.")
     if mode == "Sample":
         st.warning("SAMPLE MODE · Fictional SocietyFix Hostel demo. The sample shortlist always contains three records and cannot be saved.")
-    if "problem" not in st.session_state:
-        load_preset()
     if mode == "Live" and not team_access():
         return
     path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()

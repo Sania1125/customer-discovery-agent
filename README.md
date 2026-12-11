@@ -10,7 +10,7 @@ The sample preset uses **SocietyFix Hostel** in Multan, Pakistan. It shows how h
 2. Create an environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell.
 3. Install dependencies with `python -m pip install -r requirements.txt`.
 4. For Live mode, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add the provider keys and a team passphrase. Environment variables of the same names also work.
-5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, select the Multan hostel preset and run a search.
+5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, click Find prospects to see the fictional walkthrough.
 
 | Setting | Purpose |
 | --- | --- |
@@ -90,3 +90,5 @@ Each lead shows what its sources support. A public report can appear as a proble
 ### Qualifying prospects
 
 Filter a search to show leads with a cited problem signal or a listed public business contact. A published report is a reason to follow up. Set Confirmed problem after direct confirmation, Buying interest after the prospect expresses interest, and Customer once they agree to use or buy the solution. These statuses require a conversation note in the tracker.
+
+Search starts with a blank brief. The searchable City dropdown uses Pakistani city, town, and municipality names from the coverage index. Type a name and press Enter if it is missing from the list.

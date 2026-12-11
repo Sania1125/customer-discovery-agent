@@ -13,6 +13,11 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     app = AppTest.from_file(str(APP)).run()
     assert not app.exception
+    assert [field.value for field in app.text_area] == ["", ""]
+    city = next(field for field in app.selectbox if field.label == "City")
+    assert city.value is None
+    assert {"Karachi", "Lahore", "Islamabad", "Quetta", "Sialkot"} <= set(city.options)
+    assert not any("example" in button.label.casefold() for button in app.button)
     app.sidebar.radio[0].set_value("Sample").run()
     assert any("SAMPLE MODE" in warning.value for warning in app.warning)
     app.selectbox[0].select("Roman Urdu")
@@ -28,6 +33,9 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     assert not any(button.label == "Find prospects" for button in app.button)
     app.text_input[0].set_value("test-passphrase-" * 3)
     next(button for button in app.button if button.label == "Unlock live access").click().run()
+    app.text_area[0].set_value("Pharmacies need to track inventory.")
+    app.text_area[1].set_value("A dashboard with reorder alerts.")
+    next(field for field in app.selectbox if field.label == "City").select("Karachi")
     next(button for button in app.button if button.label == "Find prospects").click().run()
     assert not app.exception
     assert any("SERPER_API_KEY" in error.value for error in app.error)

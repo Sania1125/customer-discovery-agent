@@ -6,6 +6,7 @@ import tempfile
 import unicodedata
 from contextlib import closing
 from datetime import datetime
+from functools import lru_cache
 from threading import Lock
 from pathlib import Path
 
@@ -52,6 +53,15 @@ def database():
 
 def connect():
     return sqlite3.connect(f"{database().as_uri()}?mode=ro", uri=True)
+
+
+@lru_cache(maxsize=1)
+def pakistan_cities():
+    """Return the display names of indexed cities, towns, and municipalities."""
+    with closing(connect()) as db:
+        rows = db.execute("SELECT DISTINCT name FROM places WHERE priority <= 2 ORDER BY name")
+        names = {city_key(name): name for (name,) in rows}
+    return tuple(sorted(names.values(), key=str.casefold))
 
 
 def city_center(city):
