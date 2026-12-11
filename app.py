@@ -274,6 +274,7 @@ def main():
     model = setting("OPENAI_MODEL", "gpt-4o-mini")
     with st.sidebar:
         st.header("Discovery settings")
+        st.caption("Listings marked closed or inactive are excluded. Use Search live to check whether a business is still operating.")
         mode = st.radio("Mode", ("Map Search", "Sample", "Live"))
         page = st.radio("Go to", ("Search", "Saved Leads"))
         st.caption("Serper · " + ("key configured" if serper_key else "key missing"))

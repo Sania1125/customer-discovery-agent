@@ -8,6 +8,7 @@ from core.evidence import candidate_queries, candidate_sources, match_evidence
 from core.explain import explain
 from core.interpret import interpret
 from core.llm_providers import LLMProvider, ProviderError
+from core.operating_status import source_marks_closed
 from core.queries import generate_queries
 from core.resolve import normalized_name, resolve
 from core.scoring import rank, score
@@ -47,7 +48,10 @@ def discover(
         if len(errors) == len(queries):
             raise ProviderError(errors[0])
         progress("Verifying organization names and city references")
-        candidates = resolve(request, context, results, llm)
+        candidates = [
+            candidate for candidate in resolve(request, context, results, llm)
+            if not any(source_marks_closed(candidate.name, source) for source in candidate.sources)
+        ]
         leads = []
         # Allow a modest overfetch so a strong lead can outrank the first N results.
         shortlisted = candidates[:min(request.limit + 3, 23)]
@@ -61,6 +65,8 @@ def discover(
                 if error:
                     errors.append(error)
             sources = candidate_sources(candidate, request, [*results, *supplemental])
+            if any(source_marks_closed(candidate.name, source) for source in sources):
+                continue
             claims = match_evidence(request, candidate, context, sources, llm)
             identity = "|".join((normalized_name(candidate.name), request.city.casefold(), request.country.casefold()))
             leads.append(Lead(

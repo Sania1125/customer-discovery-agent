@@ -10,6 +10,7 @@ import requests
 from core.explain import ExplanationChoice, build_explanation
 from core.industries import CATEGORIES, mapped_tags, overpass_filters
 from core.llm_providers import ProviderError
+from core.operating_status import inactive_map_feature
 from core.resolve import normalized_name
 from core.safety import suspicious
 from core.scoring import rank, score
@@ -171,6 +172,8 @@ def map_leads(request, category, relation_id, area_label, records, retrieved_at=
         str(item.get("tags", {}).get("name", "")).casefold(), str(item.get("type")), str(item.get("id"))
     )):
         tags = element.get("tags") or {}
+        if inactive_map_feature(tags):
+            continue
         name = tags.get("name", "").strip()
         kind, element_id = element.get("type"), element.get("id")
         match = mapped_tags(tags).get(category)

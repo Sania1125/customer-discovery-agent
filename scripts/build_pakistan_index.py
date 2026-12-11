@@ -14,6 +14,7 @@ import osmium
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from core.industries import mapped_tags
+from core.operating_status import inactive_map_feature
 from core.pakistan_index import SCHEMA, city_key
 
 PLACES = {"city": 0, "town": 1, "municipality": 2, "village": 3, "hamlet": 4}
@@ -23,12 +24,18 @@ class IndexBuilder(osmium.SimpleHandler):
     def __init__(self, db):
         super().__init__()
         self.db = db
+        self.inactive_count = 0
 
     def feature(self, kind, row, lat, lon):
         name = row.tags.get("name:en") or row.tags.get("name")
         if not name or len(name) > 160:
             return
-        for category, (key, value) in mapped_tags(dict(row.tags)).items():
+        tags = dict(row.tags)
+        industries = mapped_tags(tags)
+        if industries and inactive_map_feature(tags):
+            self.inactive_count += 1
+            industries = {}
+        for category, (key, value) in industries.items():
             self.db.execute("INSERT INTO prospects VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
                 category, lat, lon, kind, row.id, name, key, value, row.tags.get("contact:phone", ""),
             ))
@@ -66,7 +73,9 @@ def build(pbf, output):
             if not stamp:
                 stamp = datetime.fromtimestamp(Path(pbf).stat().st_mtime, timezone.utc).isoformat()
             db.execute("INSERT INTO metadata VALUES (?)", (stamp,))
-            IndexBuilder(db).apply_file(str(pbf), locations=True, idx="sparse_file_array")
+            builder = IndexBuilder(db)
+            builder.apply_file(str(pbf), locations=True, idx="sparse_file_array")
+            print("Inactive named map features excluded:", builder.inactive_count)
             print("Snapshot", stamp)
             for table in ("places", "prospects"):
                 print(table, db.execute(f"SELECT count(*) FROM {table}").fetchone()[0])

@@ -98,3 +98,5 @@ Search starts with a blank brief. The searchable City dropdown uses Pakistani ci
 The searchable industry dropdown contains 37 choices, from agriculture and manufacturing to finance, logistics, retail, education, and healthcare. Other mapped businesses covers named shops, offices, and trades outside the dedicated categories. Search results depend on name and industry tags in OpenStreetMap. Online-only, informal, and unmapped businesses can be missing.
 
 Search results start with each prospect’s name and two actions. Search live opens a current web search for that organization. The contact button opens its cited public business channel when available or a contact web search. The app sends no messages. Enable Show evidence and save controls in the sidebar to see citations, scores, outreach drafts and tracker actions.
+
+Market Research Agent excludes businesses with explicit closure or inactive feature markers in map data, and skips live web-search candidates whose sources identify them as permanently closed. The app cannot verify operating status when sources omit it. Use Search live to check the current listing before contacting.

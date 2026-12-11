@@ -122,3 +122,25 @@ def test_public_contact_actions_never_require_an_invented_number():
     label, url = contact_action(no_phone)
     assert label == "Find contact"
     assert "official website contact phone" in parse_qs(urlsplit(url).query)["q"][0]
+
+
+def test_map_search_omits_closed_and_retains_regular_closing_hours():
+    request = SearchRequest(**PRESET)
+    fixtures = [
+        {"name": "Active Residence", "tourism": "hostel", "opening_hours": "Mo-Fr 08:00-18:00; Su off"},
+        {"name": "Former Residence", "tourism": "hostel", "disused:tourism": "hostel"},
+        {"name": "Closed Residence (Permanently closed)", "tourism": "hostel"},
+        {"name": "Closed Residency", "tourism": "hostel", "opening_hours": "closed"},
+        {"name": "Old Location", "tourism": "hostel", "permanently_closed": "yes"},
+    ]
+    records = [{"type": "node", "id": idx, "tags": tags} for idx, tags in enumerate(fixtures, 1)]
+    assert [lead.name for lead in map_leads(request, "Hostels", 16117504, "Multan", records)] == ["Active Residence"]
+
+
+def test_named_public_closure_does_not_treat_temporary_closure_as_permanent():
+    from types import SimpleNamespace
+    from core.operating_status import source_marks_closed
+
+    assert source_marks_closed("Central Shop", SimpleNamespace(title="Central Shop", snippet="Central Shop is permanently closed."))
+    assert not source_marks_closed("Central Shop", SimpleNamespace(title="Central Shop", snippet="Central Shop is temporarily closed."))
+    assert not source_marks_closed("Central Shop", SimpleNamespace(title="Central Shop", snippet="A nearby store is permanently closed."))
