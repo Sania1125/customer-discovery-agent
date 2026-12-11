@@ -5,6 +5,7 @@ import os
 from sqlite3 import Error as SQLiteError
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlencode
 
 import streamlit as st
 from pydantic import ValidationError
@@ -14,6 +15,7 @@ from core.pipeline import discover
 from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_category, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
 from core.pakistan_index import city_center, index_records
+from core.reviewed_evidence import add_reviewed_evidence
 from core.search_providers import SerperProvider
 from db import LeadStore
 from sample_data import PRESET, sample_leads
@@ -45,14 +47,29 @@ def show_card(lead, index, store, run_id):
         st.badge(f"{scores.strength} evidence", color="green" if scores.problem else "gray")
         st.markdown(f"**Investigate Priority · {scores.priority}/100**")
         st.caption(f"Problem evidence {scores.problem} · Solution fit {scores.fit} · Reachability {scores.reachability}")
-        st.text(lead.explanation.why)
+        signals = [claim for claim in lead.claims if claim.evidence_type == "problem_signal"]
+        if signals:
+            with st.expander("Reported problem signals", expanded=True):
+                for signal_index, claim in enumerate(signals):
+                    st.text(claim.claim)
+                    st.text(claim.quote_or_snippet)
+                    if not lead.sample:
+                        st.link_button("Read the source for this report", claim.supporting_source_url,
+                                       key=f"report-{run_id}-{index}-{signal_index}")
+        else:
+            st.caption("Sources identify the organization. No public report of the stated problem was found in these sources.")
         channel_label = "Fictional channel" if lead.sample else "Public channel"
         contacts = [claim for claim in lead.claims if claim.evidence_type == "contact_channel"]
         for claim in contacts:
             st.text(f"{channel_label} ({claim.contact_kind}) · {claim.quote_or_snippet}")
         if not contacts:
             st.caption("No public business contact channel verified in the retrieved excerpts.")
-        with st.expander("Evidence"):
+        with st.expander("Sources and what they support"):
+            if not lead.sample and not signals:
+                query = urlencode({"q": f'"{lead.name}" {lead.location} reviews complaints'})
+                st.link_button("Search the web for public reviews", f"https://www.google.com/search?{query}",
+                               key=f"review-search-{run_id}-{index}")
+                st.caption("This opens a web search. Review each result before treating it as evidence.")
             for source_index, source in enumerate(lead.sources, start=1):
                 if lead.sample:
                     st.text(f"SAMPLE · {source.title}")
@@ -164,6 +181,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             with st.spinner("Checking current map listings in the selected area…"):
                 try:
                     leads, warnings = city_prospects(request, category)
+                    leads = add_reviewed_evidence(request, category, leads)
                 except ProviderError as exc:
                     st.error(str(exc))
                     return

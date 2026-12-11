@@ -82,3 +82,7 @@ For hostel searches in Multan, Lahore and Islamabad, a dated, manually sourced d
 Map Search checks the live Overpass provider first, with successful requests cached for one hour. The bundled Pakistan index can resolve populated places and return a dated OpenStreetMap extract if the live lookup fails or yields no matches. The fallback uses a city-center window, so the search can include nearby areas. Coverage varies by town and industry.
 
 The bundled index is derived from the public [Geofabrik Pakistan extract](https://download.geofabrik.de/asia/pakistan.html). It contains OpenStreetMap place names and matching named points and ways. Data © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright). The snapshot can be rebuilt with `pip install osmium` and `python scripts/build_pakistan_index.py INPUT.pbf data/pakistan.osm.gz`.
+
+### Reading problem evidence
+
+Each lead shows what its sources support. A public report can appear as a problem signal with its exact excerpt and source link. The Multan maintenance brief includes a manually reviewed Amna Hall example, based on a BZU accommodation page and a dated retrieval of an undated public review. The original report does not establish the current condition or the complaint workflow. For leads without a relevant report, the card offers a public review search link.

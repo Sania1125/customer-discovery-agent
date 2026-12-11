@@ -76,3 +76,15 @@ def test_pakistan_map_index_supplies_real_figures_when_provider_is_down(monkeypa
         assert leads and "public map listings from" in messages[0]
         assert all(city in lead.location and lead.sources[0].url.startswith("https://www.openstreetmap.org/")
                    for lead in leads)
+
+
+def test_reviewed_signal_matches_city_and_maintenance_problem():
+    from core.reviewed_evidence import AMNA_REVIEW, add_reviewed_evidence
+
+    request = SearchRequest(**PRESET)
+    lead, = add_reviewed_evidence(request, "Hostels", [])
+    signal, = [claim for claim in lead.claims if claim.evidence_type == "problem_signal"]
+    assert lead.scores.problem > 0 and signal.supporting_source_url == AMNA_REVIEW
+    assert "current status" in signal.claim
+    assert add_reviewed_evidence(request.model_copy(update={"city": "Karachi"}), "Hostels", []) == []
+    assert add_reviewed_evidence(request.model_copy(update={"problem": "Hostel billing takes too long."}), "Hostels", []) == []
