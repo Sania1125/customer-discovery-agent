@@ -11,8 +11,9 @@ from pydantic import ValidationError
 
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
-from core.map_discovery import CATEGORIES, boundary, infer_category, map_leads, query_map
+from core.map_discovery import CATEGORIES, PAKISTAN_AREAS, boundary, infer_category, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
+from core.pakistan_index import city_center, index_records
 from core.search_providers import SerperProvider
 from db import LeadStore
 from sample_data import PRESET, sample_leads
@@ -88,6 +89,42 @@ def cached_map(relation_id, category):
     return query_map(relation_id, category)
 
 
+def city_prospects(request, category):
+    pakistan = request.country.casefold() in {"pakistan", "pk"}
+    city = request.city.casefold()
+    window = None
+    if pakistan:
+        center = city_center(request.city)
+        if center:
+            name, latitude, longitude = center
+            window = nearby_window(latitude, longitude, name, "Pakistan")
+    area = PAKISTAN_AREAS.get(city) if pakistan else None
+    error = None
+    try:
+        area_id, label = area or window or cached_boundary(request.city, request.country)
+        records = cached_map(area_id, category)
+        leads = map_leads(request, category, area_id, label, records)
+        if leads:
+            return leads, []
+        if pakistan and isinstance(area_id, tuple):
+            window = (area_id, label)
+    except ProviderError as exc:
+        error = exc
+    if window:
+        box, label = window
+        records, checked = index_records(box, category)
+        leads = map_leads(request, category, box, label, records, retrieved_at=checked)
+        if leads:
+            status = "The live map did not respond" if error else "The live map returned no matching listings"
+            return leads, [f"{status}. Showing public map listings from {checked:%d %B %Y}."]
+    leads = directory_hostels(request, category)
+    if leads:
+        return leads, ["Showing a dated public directory shortlist. Each source shows when it was checked."]
+    if error and not window:
+        raise error
+    return [], ["No matching listings were found in the available map data for this area and industry."]
+
+
 def search_page(mode, store, serper_key, openai_key, provider, model):
     st.title("Market Research Agent")
     st.markdown("Find organizations, inspect the evidence, and decide whom to interview about your digital solution.")
@@ -124,22 +161,12 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                     st.info("Choose a mapped industry for this brief so the search can find relevant organizations.")
                     return
             st.caption(f"Searching mapped industry · {category}")
-            with st.spinner("Looking up named organizations in the selected area…"):
+            with st.spinner("Checking current map listings in the selected area…"):
                 try:
-                    relation_id, area_label = cached_boundary(request.city, request.country)
-                    leads = map_leads(request, category, relation_id, area_label, cached_map(relation_id, category))
-                    warnings = []
+                    leads, warnings = city_prospects(request, category)
                 except ProviderError as exc:
-                    leads = directory_hostels(request, category)
-                    if not leads:
-                        st.error(str(exc))
-                        return
-                    warnings = ["The map service is unavailable. Showing a dated public directory shortlist. Each source shows when it was checked."]
-                else:
-                    if not leads:
-                        leads = directory_hostels(request, category)
-                        if leads:
-                            warnings = ["The map returned no matching records. Showing a dated public directory shortlist. Each source shows when it was checked."]
+                    st.error(str(exc))
+                    return
         else:
             if provider != "openai":
                 st.error("Set LLM_PROVIDER to openai to enable live discovery.")
@@ -219,7 +246,7 @@ def main():
                      "Ties use higher problem score, then alphabetical name, then lead ID. "
                      "Evidence badges use the problem score: strong ≥65, moderate ≥35, weak >0, insufficient 0.")
     if mode == "Map Search":
-        st.info("Map Search uses real OpenStreetMap listings and works without API keys. "
+        st.info("Map Search checks public OpenStreetMap listings across Pakistan without API keys. "
                 "Map results support location and category. Confirm operational needs through outreach.")
         st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright). "
                    "Saved map leads stay in this browser session. Export a CSV backup before closing it.")

@@ -76,3 +76,9 @@ Map Search looks up named OpenStreetMap features matching a selected industry in
 Each visitor has a separate Map Search tracker for their browser session. Export a CSV before leaving and restore it when returning. Map data is © OpenStreetMap contributors. See the [ODbL attribution and license](https://www.openstreetmap.org/copyright).
 
 For hostel searches in Multan, Lahore and Islamabad, a dated, manually sourced directory shortlist is available when the map service cannot return matching records. The fallback is labeled in the results and every card links to its listing.
+
+### Pakistan-wide map coverage
+
+Map Search checks the live Overpass provider first, with successful requests cached for one hour. The bundled Pakistan index can resolve populated places and return a dated OpenStreetMap extract if the live lookup fails or yields no matches. The fallback uses a city-center window, so the search can include nearby areas. Coverage varies by town and industry.
+
+The bundled index is derived from the public [Geofabrik Pakistan extract](https://download.geofabrik.de/asia/pakistan.html). It contains OpenStreetMap place names and matching named points and ways. Data © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright). The snapshot can be rebuilt with `pip install osmium` and `python scripts/build_pakistan_index.py INPUT.pbf data/pakistan.osm.gz`.

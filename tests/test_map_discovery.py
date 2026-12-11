@@ -60,3 +60,19 @@ def test_map_industry_infers_the_changed_brief():
     assert infer_category("Pharmacies run out of stock.", "Inventory dashboard") == "Pharmacies"
     assert infer_category("Customers wait too long.", "Restaurant queue dashboard") == "Restaurants and cafés"
     assert infer_category("We want an online dashboard.", "Operations app") is None
+
+
+def test_pakistan_map_index_supplies_real_figures_when_provider_is_down(monkeypatch):
+    import app
+    from core.llm_providers import ProviderError
+
+    def unavailable(*args):
+        raise ProviderError("Unavailable")
+
+    monkeypatch.setattr(app, "cached_map", unavailable)
+    for city in ("Karachi", "Quetta", "Peshawar", "Faisalabad"):
+        request = SearchRequest(**(PRESET | {"city": city, "industry": "Pharmacies"}))
+        leads, messages = app.city_prospects(request, "Pharmacies")
+        assert leads and "public map listings from" in messages[0]
+        assert all(city in lead.location and lead.sources[0].url.startswith("https://www.openstreetmap.org/")
+                   for lead in leads)
