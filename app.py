@@ -213,24 +213,19 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             label = "Industries to explore" if st.session_state.get("market_exploratory") else "Possible industries"
             st.caption(f"{label} · " + " · ".join(markets))
         for warning in warnings:
-            st.info(warning)
+            if warning != "Weak source coverage. Retrieved results verified prospects but showed insufficient evidence of the problem.":
+                st.info(warning)
         notes = st.session_state.get("industry_fit_notes", {})
         if not leads and not notes:
             state_message("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
         else:
-            detailed = mode == "Sample" or st.sidebar.toggle("Show evidence and save controls", key="lead_details")
+            detailed = mode == "Sample" or st.sidebar.toggle("Show business sources and save controls", key="lead_details")
             if detailed:
                 st.subheader(f"{len(leads)} ranked prospects")
             if mode != "Sample" and detailed:
-                with_evidence = sum(any(claim.evidence_type == "problem_signal" for claim in lead.claims) for lead in leads)
-                st.caption(f"{with_evidence} of {len(leads)} have a cited public problem signal.")
-                evidence_only = st.checkbox("Show only prospects with cited problem evidence")
-                contact_only = st.checkbox("Show only prospects with a listed business contact")
-                leads = [
-                    lead for lead in leads
-                    if (not evidence_only or any(claim.evidence_type == "problem_signal" for claim in lead.claims))
-                    and (not contact_only or any(claim.evidence_type == "contact_channel" for claim in lead.claims))
-                ]
+                if st.checkbox("Show only prospects with a listed business contact"):
+                    leads = [lead for lead in leads
+                             if any(claim.evidence_type == "contact_channel" for claim in lead.claims)]
                 if not leads:
                     state_message("No prospects from this search match the selected filters.")
             for industry in notes or {None: ""}:

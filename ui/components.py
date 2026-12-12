@@ -2,7 +2,6 @@
 from collections import Counter
 from html import escape
 from sqlite3 import Error as SQLiteError
-from urllib.parse import urlencode
 
 import streamlit as st
 
@@ -13,7 +12,6 @@ from ui.animations import celebrate_save
 def score_rings(scores):
     rings = []
     for label, value, color in (
-        ("Problem evidence", scores.problem, "blue"),
         ("Solution fit", scores.fit, "violet"),
         ("Reachability", scores.reachability, "teal"),
     ):
@@ -59,44 +57,26 @@ def status_pipeline(entries, stages):
                 unsafe_allow_html=True)
 
 
-def _show_evidence(lead, index, run_id):
-    signals = [claim for claim in lead.claims if claim.evidence_type == "problem_signal"]
-    if signals:
-        st.badge("Reported problem · follow up", color="blue")
-        with st.expander("Reported problem signals", expanded=True):
-            for signal_index, claim in enumerate(signals):
-                st.text(claim.claim)
-                st.text(claim.quote_or_snippet)
-                if not lead.sample:
-                    st.link_button("Read the source for this report", claim.supporting_source_url,
-                                   key=f"report-{run_id}-{index}-{signal_index}")
-    else:
-        st.badge("Public listing · research first", color="gray")
-        st.caption("Sources identify the organization. No public report of the stated problem was found in these sources.")
+def _show_business_sources(lead, index):
+    claims = [claim for claim in lead.claims if claim.evidence_type in {"existence", "contact_channel"}]
     channel_label = "Fictional channel" if lead.sample else "Public channel"
     contacts = [claim for claim in lead.claims if claim.evidence_type == "contact_channel"]
     for claim in contacts:
         st.text(f"{channel_label} ({claim.contact_kind}) · {claim.quote_or_snippet}")
     if not contacts:
         st.caption("No public business contact channel verified in the retrieved excerpts.")
-    with st.expander("Sources and what they support"):
-        if not lead.sample and not signals:
-            query = urlencode({"q": f'"{lead.name}" {lead.location} reviews complaints'})
-            st.link_button("Search the web for public reviews", f"https://www.google.com/search?{query}",
-                           key=f"review-search-{run_id}-{index}")
-            st.caption("This opens a web search. Review each result before treating it as evidence.")
+    with st.expander("Business listing and contact sources"):
         for source_index, source in enumerate(lead.sources, start=1):
+            supported = [claim for claim in claims if claim.supporting_source_url == source.url]
+            if not supported:
+                continue
             if lead.sample:
-                st.text(f"SAMPLE · {source.title}")
-                st.caption("Fictional source for demonstration")
+                st.caption("SAMPLE · Fictional source for demonstration")
             else:
                 st.link_button(f"Open source {source_index} for lead {index + 1}", source.url)
-                st.text(source.title)
                 st.caption(f"{source.source_type.title()} · retrieved {source.retrieved_at.isoformat()}")
-            st.text(source.snippet)
-            for claim in lead.claims:
-                if claim.supporting_source_url == source.url:
-                    st.text(f"{claim.evidence_type.replace('_', ' ').title()} · {claim.claim}")
+            for claim in supported:
+                st.text(f"{claim.evidence_type.replace('_', ' ').title()} · {claim.claim}")
 
 
 def show_card(lead, index, store, run_id, detailed):
@@ -114,16 +94,12 @@ def show_card(lead, index, store, run_id, detailed):
                 st.link_button(label, url, key=f"contact-{run_id}-{index}")
         score_rings(scores)
         if not detailed:
-            if not scores.problem:
-                st.caption("Insufficient public evidence of the stated problem.")
             return
         st.caption(f"{lead.location} · {lead.industry}")
         if lead.sample:
             st.badge("SAMPLE", color="orange")
-        st.badge(f"{scores.strength} evidence", color="green" if scores.problem else "gray")
         st.markdown(f"**Investigate Priority · {scores.priority}/100**")
-        st.caption(f"Problem evidence {scores.problem} · Solution fit {scores.fit} · Reachability {scores.reachability}")
-        _show_evidence(lead, index, run_id)
+        _show_business_sources(lead, index)
         with st.expander("Validation and outreach"):
             st.text(f"Likely users (hypothesis) · {lead.explanation.users}")
             st.text(f"Likely approver (hypothesis) · {lead.explanation.approver}")
