@@ -12,8 +12,8 @@ import streamlit as st
 from pydantic import ValidationError
 
 from core.industry_fit import industry_fit
-from core.llm_providers import OpenAIProvider, ProviderError
-from core.pipeline import discover
+from core.llm_providers import ProviderError
+from core.serper_discovery import discover_with_serper
 from core.map_discovery import CATEGORIES, EXPLORATORY_INDUSTRIES, PAKISTAN_AREAS, boundary, infer_categories, map_leads, nearby_window, query_map
 from core.multan_directory import directory_hostels
 from core.pakistan_index import PAKISTAN_CITIES, city_center, index_records
@@ -108,7 +108,7 @@ def search_mapped_industries(request, categories):
     return list(combined.values())[:request.limit], warnings
 
 
-def search_page(mode, store, serper_key, openai_key, provider, model):
+def search_page(mode, store, serper_key):
     search_hero(st.session_state.get("reduced_motion", False))
     st.header("Research brief")
     with st.form("search"):
@@ -168,11 +168,8 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             st.session_state["market_exploratory"] = exploratory
             market_notes = {industry: industry_fit(request, industry, exploratory) for industry in categories}
         else:
-            if provider != "openai":
-                state_message("Set LLM_PROVIDER to openai to enable live discovery.", "error")
-                return
-            if not serper_key or not openai_key:
-                state_message("Live discovery requires SERPER_API_KEY and OPENAI_API_KEY. Use the Personal Live API keys panel if available, or ask the app owner to configure provider secrets.", "error")
+            if not serper_key:
+                state_message("Live search requires SERPER_API_KEY. Enter your key in the sidebar or ask the app owner to configure it.", "error")
                 return
             with st.status("Discovering prospects…", expanded=True) as status:
                 loading = st.empty()
@@ -181,16 +178,9 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                     radar()
                 def show_stage(message):
                     st.text(discovery_stage(message))
-                    if message.startswith("Checking evidence for prospect 1 of "):
-                        with loading.container():
-                            show_radar(1)
-                            radar()
 
                 try:
-                    leads, warnings = discover(
-                        request, SerperProvider(serper_key), OpenAIProvider(openai_key, model),
-                        show_stage,
-                    )
+                    leads, warnings = discover_with_serper(request, SerperProvider(serper_key), show_stage)
                 except ProviderError as exc:
                     status.update(label="Discovery could not finish", state="error")
                     loading.empty()
@@ -264,21 +254,16 @@ def team_access():
 
 def personal_live_credentials():
     """Collect keys from a public visitor without touching owner configuration."""
-    st.info("Use your own Serper and OpenAI API keys for Live search. Provider charges or quotas apply.")
-    st.caption("Keys stay in this session and are sent to their matching provider. "
-               "Use Clear session keys when finished. Export saved leads before closing the app.")
+    st.info("Live search uses Serper to find current web listings. It uses your Serper query allowance.")
+    st.caption("Your key stays in this session. Export saved leads before closing the app.")
 
-    def clear_keys():
-        for key in ("personal_serper_key", "personal_openai_key"):
-            st.session_state.pop(key, None)
+    def clear_key():
+        st.session_state.pop("personal_serper_key", None)
 
-    with st.sidebar.expander("Personal Live API keys", expanded=True):
-        serper = st.text_input("Serper API key", type="password", key="personal_serper_key",
-                               max_chars=512)
-        openai = st.text_input("OpenAI API key", type="password", key="personal_openai_key",
-                               max_chars=512)
-        st.button("Clear session keys", on_click=clear_keys)
-    return serper.strip(), openai.strip()
+    with st.sidebar.expander("Personal Live API key", expanded=True):
+        serper = st.text_input("Serper API key", type="password", key="personal_serper_key", max_chars=512)
+        st.button("Clear session key", on_click=clear_key)
+    return serper.strip()
 
 
 def session_tracker(key):
@@ -293,9 +278,6 @@ def main():
     load_theme(st.session_state.get("reduced_motion", False))
     show_background()
     serper_key = setting("SERPER_API_KEY")
-    openai_key = setting("OPENAI_API_KEY")
-    provider = str(setting("LLM_PROVIDER", "openai")).lower()
-    model = setting("OPENAI_MODEL", "gpt-4o-mini")
     with st.sidebar:
         st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Customer Discovery Agent**',
                     unsafe_allow_html=True)
@@ -331,9 +313,9 @@ def main():
                 st.session_state.pop("discovery")
             st.session_state["live_scope"] = scope
     if personal_live:
-        serper_key, openai_key = personal_live_credentials()
+        serper_key = personal_live_credentials()
     with provider_status.container():
-        provider_chips(serper_key, openai_key)
+        provider_chips(serper_key)
     if mode == "Live" and not personal_live and not team_access():
         return
     path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()
@@ -351,7 +333,7 @@ def main():
             else:
                 render_tracker(store)
         else:
-            search_page(mode, store, serper_key, openai_key, provider, model)
+            search_page(mode, store, serper_key)
     except (SQLiteError, OSError):
         st.error("The tracker database could not be opened. Check its configured path and write permissions.")
 

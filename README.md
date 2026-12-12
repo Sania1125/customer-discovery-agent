@@ -9,22 +9,19 @@ The sample preset uses **SocietyFix Hostel** in Multan, Pakistan. It shows how h
 1. Unzip the project, open a terminal in the folder containing `app.py`, and use Python 3.10 or newer.
 2. Create an environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell.
 3. Install dependencies with `python -m pip install -r requirements.txt`.
-4. For team Live access, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add the provider keys and a team passphrase. Environment variables of the same names also work.
+4. For team Live access, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add your Serper key and a team passphrase. Environment variables of the same names also work.
 5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, click Find prospects to see the fictional walkthrough.
 
 | Setting | Purpose |
 | --- | --- |
 | `SERPER_API_KEY` | Search API key from the [Serper dashboard](https://serper.dev/). |
-| `OPENAI_API_KEY` | Secret API key from the [OpenAI platform](https://platform.openai.com/api-keys). The project must have model access and API quota. |
 | `DISCOVERY_ACCESS_TOKEN` | Shared team passphrase of at least 32 characters. Generate one locally using `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Keep it private and share it only with intended viewers. |
-| `LLM_PROVIDER` | Defaults to `openai`. |
-| `OPENAI_MODEL` | Defaults to `gpt-4o-mini`. Use a model available to your API project that supports the response format the adapter requests. |
 
 Set `DISCOVERY_DB_PATH` if you want to write the tracker to a different local location. The default is `discovery.sqlite3` in the working directory. Keep `.streamlit/secrets.toml` and tracker data out of version control. Run `python -m pytest -q` to check the local implementation.
 
 ## Live search and evidence
 
-The app interprets the brief, generates city-specific searches, resolves candidates and duplicates, and checks the source snippets for an explicit city match. It then matches evidence, calculates scores in Python, and creates a draft the user can edit.
+Live search uses Serper alone. It searches the selected or inferred industries, checks snippets for a named business and explicit city match, and removes duplicates. It produces a neutral outreach draft and links to business sources. Search snippets support identity and location; use a conversation to confirm demand.
 
 Evidence is limited to the results returned by the Serper API in that run. A clickable link takes the user to the underlying page. The app does not fetch third-party pages directly, submit forms, send messages, or bypass access controls. Restricted pages may be unavailable when opened. A retrieved snippet can only describe what was visible to the search provider. A missing review, missing contact, or missing search result leaves the corresponding evidence unknown.
 
@@ -58,20 +55,19 @@ Evidence-strength badges reflect **Problem Evidence**. Strong is 65–100, Moder
 3. In **Advanced settings**, choose a supported Python version of 3.10 or newer. Paste the TOML settings there if Live mode is needed.
 4. Deploy and open the generated URL. Run the sample preset, then smoke-test Live mode with your configured keys. [Deploy an app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Configure secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
 
-Community Cloud storage is ephemeral. The SQLite file can disappear on restart or redeployment. Use **Saved Leads → CSV backup and restore** to export a backup with source URLs, statuses, and notes. Restore only your own exports. The import adds new records and keeps records already saved. When no team passphrase is configured, visitors can select **Live** and enter both their own API keys under **Personal Live API keys**. The keys and the personal tracker are scoped to the session. Use **Clear session keys** when finished. When a valid team passphrase is configured, Live search uses the owner's provider credentials and shared tracker behind the passphrase. Keep notes within the intended team and rotate the passphrase if access changes.
+Community Cloud storage is ephemeral. The SQLite file can disappear on restart or redeployment. Use **Saved Leads → CSV backup and restore** to export a backup with source URLs, statuses, and notes. Restore only your own exports. The import adds new records and keeps records already saved. When no team passphrase is configured, visitors can select **Live** and enter a Serper key under **Personal Live API key**. The key and the personal tracker are scoped to the session. Use **Clear session key** when finished. When a valid team passphrase is configured, Live search uses the owner's Serper key and shared tracker behind the passphrase. Keep notes within the intended team and rotate the passphrase if access changes.
 
 ## Known limitations
 
-- Outreach uses neutral templates selected by the model. Suggested job roles are hypotheses for interviews.
+- Outreach uses neutral templates. Suggested job roles are hypotheses for interviews.
 - Search indexing and result snippets determine recall. Businesses with little public presence, unindexed reviews, or city names omitted from the available snippets can be missed.
 - A city match and an entity match can require manual confirmation for branches, common business names, and ambiguous snippets.
-- Evidence matching uses an LLM to select and classify snippets. Citation validation checks provenance and quotation, while a team member still needs to judge whether the snippet shows a genuine problem.
 - Hostnames approximate independent sources. Syndication and copied listings can still make the same underlying report appear on multiple domains.
-- Live search and model calls use provider quotas, and network errors or quotas can yield a short list. Backups preserve what the app previously found, even if the pages have since changed.
+- Live search uses Serper query credits, and network errors or quotas can yield a short list. Backups preserve what the app previously found, even if the pages have since changed.
 
 ## Map Search without API keys
 
-Map Search looks up named OpenStreetMap features matching a selected industry inside an administrative boundary. It uses the public Overpass API and, Nominatim and Open-Meteo to resolve cities. Multan, Lahore and Islamabad have known administrative areas. When only a city center is available, the app labels the map window as near the city. Map records support identity, location, and category. They do not establish operational problems or buying interest. The mode uses rule-based ranking and outreach. The separate Live mode uses Serper and OpenAI when configured.
+Map Search looks up named OpenStreetMap features matching a selected industry inside an administrative boundary. It uses the public Overpass API and, Nominatim and Open-Meteo to resolve cities. Multan, Lahore and Islamabad have known administrative areas. When only a city center is available, the app labels the map window as near the city. Map records support identity, location, and category. They do not establish operational problems or buying interest. The mode uses rule-based ranking and outreach. The separate Live mode uses Serper search results.
 
 Each visitor has a separate Map Search tracker for their browser session. Export a CSV before leaving and restore it when returning. Map data is © OpenStreetMap contributors. See the [ODbL attribution and license](https://www.openstreetmap.org/copyright).
 
