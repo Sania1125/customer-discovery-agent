@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from db import MAX_NOTES, STATUSES, LeadStore, SavedLead
+from ui.components import state_message, status_pipeline
 
 
 def _matches(entries: list[SavedLead]) -> list[SavedLead]:
@@ -41,6 +42,8 @@ def render_tracker(store: LeadStore) -> None:
         st.error("The tracker could not be read. Check your database file and permissions, then reload.")
         return
 
+    status_pipeline(entries, STATUSES)
+
     with st.expander("CSV backup and restore"):
         st.caption("Backups contain sources, notes, and statuses. Only restore a CSV that you exported and kept unchanged.")
         try:
@@ -64,7 +67,7 @@ def render_tracker(store: LeadStore) -> None:
                 st.rerun()
 
     if not entries:
-        st.info("Saved live leads will appear here.")
+        state_message("Saved live leads will appear here.")
         return
     customers = sum(entry.status == "Customer" and bool(entry.notes.strip()) for entry in entries)
     st.metric("Customers recorded by your team", customers)

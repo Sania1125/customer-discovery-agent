@@ -5,6 +5,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
 from sqlite3 import Error as SQLiteError
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
@@ -25,7 +26,10 @@ from db import LeadStore
 from sample_data import PRESET, sample_leads
 from schemas import SearchRequest
 from tracker_ui import render_tracker
-from ui.dashboard import load_dashboard_theme, show_search_hero
+from ui.animations import celebrate_save, discovery_stage, radar
+from ui.components import priority_badge, sample_banner, score_rings, state_message
+from ui.hero3d import search_hero
+from ui.theme import load_theme
 
 
 def setting(name, default=""):
@@ -39,16 +43,21 @@ def setting(name, default=""):
 
 def show_card(lead, index, store, run_id, detailed):
     scores = lead.scores
-    with st.container(border=True, key=f"lead_card_{run_id}_{lead.id}"):
-        st.subheader(lead.name)
+    with st.container(border=True, key=f"lead_card_{index}_{run_id}_{lead.id}"):
+        st.subheader(escape(lead.name))
         if not lead.sample:
+            if index == 0:
+                priority_badge()
             search_column, contact_column = st.columns(2)
             with search_column:
                 st.link_button("Search live", search_url(lead), key=f"search-{run_id}-{index}")
             with contact_column:
                 label, url = contact_action(lead)
                 st.link_button(label, url, key=f"contact-{run_id}-{index}")
+        score_rings(scores)
         if not detailed:
+            if not scores.problem:
+                st.caption("Insufficient public evidence of the stated problem.")
             return
         st.caption(f"{lead.location} · {lead.industry}")
         if lead.sample:
@@ -103,6 +112,8 @@ def show_card(lead, index, store, run_id, detailed):
             try:
                 store.save(lead)
                 st.success("Lead saved. Add conversation notes in Saved Leads.")
+                if not st.session_state.get("reduced_motion", False):
+                    celebrate_save()
             except (ValueError, OSError, SQLiteError):
                 st.error("The lead could not be saved. Check that the tracker database is writable.")
 
@@ -176,7 +187,7 @@ def search_mapped_industries(request, categories):
 
 
 def search_page(mode, store, serper_key, openai_key, provider, model):
-    show_search_hero()
+    search_hero(st.session_state.get("reduced_motion", False))
     st.header("Research brief")
     with st.form("search"):
         data = PRESET if mode == "Sample" else {}
@@ -222,28 +233,40 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             exploratory = not categories
             if exploratory:
                 categories = EXPLORATORY_INDUSTRIES
-            with st.spinner("Searching likely industries for this brief…"):
+            with st.status("Searching mapped listings…", expanded=True) as status:
+                loading = st.empty()
+                with loading.container():
+                    radar()
+                st.text("Searching selected industries and checking city coverage")
                 leads, warnings = search_mapped_industries(request, categories)
+                loading.empty()
+                status.update(label="Map search complete", state="complete", expanded=False)
             st.session_state["market_hypotheses"] = categories if automatic else []
             st.session_state["market_exploratory"] = exploratory
             market_notes = {industry: industry_fit(request, industry, exploratory) for industry in categories}
         else:
             if provider != "openai":
-                st.error("Set LLM_PROVIDER to openai to enable live discovery.")
+                state_message("Set LLM_PROVIDER to openai to enable live discovery.", "error")
                 return
             if not serper_key or not openai_key:
-                st.error("Live discovery requires SERPER_API_KEY and OPENAI_API_KEY. Add them in Streamlit secrets or your environment.")
+                state_message("Live discovery requires SERPER_API_KEY and OPENAI_API_KEY. Add them in Streamlit secrets or your environment.", "error")
                 return
             with st.status("Discovering prospects…", expanded=True) as status:
+                loading = st.empty()
+                with loading.container():
+                    radar()
                 try:
                     leads, warnings = discover(
-                        request, SerperProvider(serper_key), OpenAIProvider(openai_key, model), st.write,
+                        request, SerperProvider(serper_key), OpenAIProvider(openai_key, model),
+                        lambda message: st.text(discovery_stage(message)),
                     )
                 except ProviderError as exc:
                     status.update(label="Discovery could not finish", state="error")
-                    st.error(str(exc))
+                    loading.empty()
+                    state_message(str(exc), "error")
                     return
-                status.update(label="Discovery complete", state="complete", expanded=False)
+                loading.empty()
+                status.update(label="Discovery and scoring complete", state="complete", expanded=False)
             market_notes = {industry: industry_fit(request, industry)
                             for industry in dict.fromkeys(lead.industry for lead in leads)}
         st.session_state["industry_fit_notes"] = market_notes
@@ -258,10 +281,10 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             label = "Industries to explore" if st.session_state.get("market_exploratory") else "Possible industries"
             st.caption(f"{label} · " + " · ".join(markets))
         for warning in warnings:
-            st.warning(warning)
+            st.info(warning)
         notes = st.session_state.get("industry_fit_notes", {})
         if not leads and not notes:
-            st.info("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
+            state_message("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
         else:
             detailed = mode == "Sample" or st.sidebar.toggle("Show evidence and save controls", key="lead_details")
             if detailed:
@@ -277,7 +300,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                     and (not contact_only or any(claim.evidence_type == "contact_channel" for claim in lead.claims))
                 ]
                 if not leads:
-                    st.info("No prospects from this search match the selected filters.")
+                    state_message("No prospects from this search match the selected filters.")
             for industry in notes or {None: ""}:
                 if industry:
                     st.subheader(industry)
@@ -285,7 +308,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 matches = [(index, lead) for index, lead in enumerate(leads)
                            if industry is None or lead.industry == industry]
                 if industry and not matches:
-                    st.caption("No matching businesses shown for this industry.")
+                    state_message("No matching businesses shown for this industry.")
                 for index, lead in matches:
                     show_card(lead, index, store, st.session_state["run_id"], detailed)
 
@@ -315,13 +338,17 @@ def team_access():
 def main():
     st.set_page_config(page_title="Market Research Agent · Finding Real Buyers for Digital Solutions",
                        page_icon="🔎", layout="wide")
-    load_dashboard_theme()
+    load_theme(st.session_state.get("reduced_motion", False))
     serper_key = setting("SERPER_API_KEY")
     openai_key = setting("OPENAI_API_KEY")
     provider = str(setting("LLM_PROVIDER", "openai")).lower()
     model = setting("OPENAI_MODEL", "gpt-4o-mini")
     with st.sidebar:
+        st.markdown('<span style="color:#79ecd4" aria-hidden="true">◇</span> **Market Research Agent**',
+                    unsafe_allow_html=True)
         st.header("Discovery settings")
+        st.toggle("Reduce motion", key="reduced_motion",
+                  help="Stop the globe animation and decorative motion. System reduced-motion preferences also apply.")
         st.caption("Listings marked closed or inactive are excluded. Use Search live to check whether a business is still operating.")
         mode = st.radio("Mode", ("Map Search", "Sample", "Live"))
         page = st.radio("Go to", ("Search", "Saved Leads"))
@@ -341,7 +368,7 @@ def main():
             st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright).")
             st.caption("Saved map leads stay in this browser session. Export a CSV backup before closing it.")
     if mode == "Sample":
-        st.warning("SAMPLE MODE · Fictional SocietyFix Hostel demo. The sample shortlist always contains three records and cannot be saved.")
+        sample_banner()
     if mode == "Live" and not team_access():
         return
     path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()

@@ -1,20 +1,224 @@
-<section class="market-hero" aria-labelledby="market-hero-title">
-  <div class="market-hero-art" aria-hidden="true">
-    <img alt="" src="data:image/jpeg;base64,__MARKET_ARTWORK__">
-  </div>
-  <div class="market-hero-copy">
-    <h1 id="market-hero-title">Market Research<br><span>Agent</span></h1>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:transparent;color:#eff6ff;font-family:Inter,system-ui,sans-serif}
+.hero{position:relative;overflow:hidden;height:388px;border:1px solid #41517e;border-radius:26px;background:radial-gradient(ellipse at 77% 45%,#233774 0%,#171d43 33%,transparent 66%),linear-gradient(120deg,#101a2c,#11142a);isolation:isolate}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#101a2c 8%,#101a2c40 45%,transparent 70%);z-index:1}
+.copy{position:relative;z-index:2;margin:0 0 0 6%;top:50%;transform:translateY(-50%);width:58%;pointer-events:none}
+.mark{width:48px;height:48px;color:#87f4e0;margin-bottom:14px}
+h1{margin:0;font:700 clamp(2.55rem,5.5vw,4.9rem)/.96 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.063em}
+h1 span{color:#a7baff}p{margin:18px 0 22px;color:#d6e2f8;font-size:clamp(.9rem,1.6vw,1.14rem);line-height:1.45}
+a{pointer-events:auto;display:inline-block;text-decoration:none;color:#081326;background:#9ed9ff;border-radius:10px;padding:12px 18px;font-weight:700;box-shadow:0 0 26px #64b5ff60;transition:box-shadow .22s ease}
+a:hover{box-shadow:0 0 34px #64b5ffb0}a:focus-visible{outline:3px solid #a6fce8;outline-offset:5px}
+.scene{position:absolute;inset:0 0 0 46%;touch-action:pan-y}
+.scene canvas,.fallback{position:absolute;inset:0;width:100%;height:100%}
+.fallback{object-fit:contain}.loaded .fallback{visibility:hidden}
+.labels{display:none}.loaded .labels{display:block}
+.labels span{position:absolute;transform:translate(8px,-50%);white-space:nowrap;color:#ecfffc;font-size:11px;text-shadow:0 1px 4px #080e20}
+.orbit{transform-origin:250px 190px;animation:orbit 20s linear infinite}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(max-width:600px){.copy{top:auto;bottom:25px;position:absolute;transform:none;width:90%}.hero::after{background:linear-gradient(0deg,#101a2c 10%,#101a2ce0 39%,transparent 83%)}.scene{inset:-24px 0 95px 13%}.mark{width:31px;height:31px;margin-bottom:9px}p{margin:12px 0 15px}.labels span{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="hero" aria-labelledby="headline">
+  <div class="copy">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 14v20L24 45 5 34V14Z M5 14l19 11 19-11 M24 25v20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="15" r="4" fill="currentColor"/></svg>
+    <h1 id="headline">Market Research<br><span>Agent</span></h1>
     <p>Find businesses in Pakistan that may need your digital solution.</p>
+    <a id="start" href="#research-brief" target="_parent">Start research &#8599;</a>
   </div>
-  <div class="market-scene" aria-hidden="true">
-    <div class="market-map">
-      <div class="market-grid"></div>
-      <div class="market-route route-east"></div>
-      <div class="market-route route-north"></div>
-      <div class="market-radar"></div>
-      <div class="market-marker marker-one"></div>
-      <div class="market-marker marker-two"></div>
-      <div class="market-marker marker-three"></div>
-    </div>
+  <div class="scene" id="scene" aria-hidden="true" data-renderer="svg">
+    <svg class="fallback" viewBox="0 0 500 380">
+      <defs>
+        <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#83b8ff"/></pattern>
+        <radialGradient id="aura"><stop stop-color="#536dd8" stop-opacity=".5"/><stop offset="1" stop-color="#171e39" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="250" cy="190" r="182" fill="url(#aura)"/>
+      <circle cx="250" cy="190" r="132" fill="url(#dots)" stroke="#6585d1"/>
+      <ellipse cx="250" cy="190" rx="71" ry="132" fill="none" stroke="#7193d5" opacity=".43"/>
+      <ellipse cx="250" cy="190" rx="132" ry="43" fill="none" stroke="#7193d5" opacity=".43"/>
+      <g class="orbit"><ellipse cx="250" cy="190" rx="166" ry="81" fill="none" stroke="#947df4" stroke-dasharray="3 7"/>
+      <rect x="79" y="185" width="10" height="10" rx="3" fill="#a995ff"/><rect x="410" y="185" width="10" height="10" rx="3" fill="#a995ff"/></g>
+      <path d="M221 166 Q255 119 274 185 Q261 222 222 218 Q199 192 221 166" fill="none" stroke="#7dffe1" stroke-width="2"/>
+      <g font-family="Inter, sans-serif" font-size="12" fill="#e9fff9">
+        <circle cx="221" cy="166" r="5" fill="#90ffe1"/><text x="155" y="153">Islamabad</text>
+        <circle cx="274" cy="185" r="5" fill="#90ffe1"/><text x="285" y="187">Lahore</text>
+        <circle cx="222" cy="218" r="5" fill="#90ffe1"/><text x="174" y="239">Multan</text>
+      </g>
+    </svg>
+    <div class="labels"><span>Islamabad</span><span>Lahore</span><span>Multan</span></div>
   </div>
 </section>
+<script>
+"use strict";
+const sceneEl = document.getElementById("scene");
+const preference = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = __REDUCED__ || preference.matches;
+let visible = true, resetScene = null;
+document.getElementById("start").addEventListener("click", event => {
+  try {
+    const brief = parent.document.getElementById("research-brief");
+    const input = parent.document.querySelector('[data-testid="stForm"] textarea');
+    if (brief) {
+      event.preventDefault();
+      brief.scrollIntoView({behavior: reduced ? "instant" : "smooth"});
+      if (input) input.focus({preventScroll:true});
+    }
+  } catch (_) { /* The anchor works when parent DOM access is restricted. */ }
+});
+const observer = new IntersectionObserver(([entry]) => {
+  visible = entry.isIntersecting;
+  if (resetScene) resetScene();
+  const orbit = sceneEl.querySelector(".orbit");
+  orbit.style.animationPlayState = visible && !document.hidden && !reduced ? "running" : "paused";
+});
+observer.observe(sceneEl);
+document.addEventListener("visibilitychange", () => {
+  if (resetScene) resetScene();
+  sceneEl.querySelector(".orbit").style.animationPlayState = visible && !document.hidden && !reduced ? "running" : "paused";
+});
+if (reduced) document.querySelector(".orbit").style.animation = "none";
+if (!reduced) {
+  const loader = document.createElement("script");
+  loader.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  loader.onload = () => { try { startGlobe(); } catch (_) { /* SVG stays visible. */ } };
+  document.head.append(loader);
+}
+
+function startGlobe() {
+  const T = window.THREE;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(36, 1, .1, 50);
+  camera.position.set(0, 0, 6);
+  const renderer = new T.WebGLRenderer({alpha:true, antialias:true, powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  sceneEl.prepend(renderer.domElement);
+  const globe = new T.Group();
+  scene.add(globe);
+  const radius = 1.27;
+  const xAxis = new T.Vector3(1,0,0);
+  const xyz = (lat,lon,r=radius) => {
+    const phi = lat*Math.PI/180, theta = (lon-71)*Math.PI/180;
+    return new T.Vector3(r*Math.cos(phi)*Math.sin(theta), r*Math.sin(phi), r*Math.cos(phi)*Math.cos(theta))
+      .applyAxisAngle(xAxis,Math.PI/6);
+  };
+  const points = [], colors = [];
+  const c1 = new T.Color("#5269ca"), c2 = new T.Color("#9cdfff");
+  for(let i=0;i<1500;i++){
+    const y=1-2*(i+.5)/1500, angle=i*Math.PI*(3-Math.sqrt(5)), span=Math.sqrt(1-y*y);
+    const z=span*Math.cos(angle);
+    points.push(radius*span*Math.sin(angle), radius*y, radius*z);
+    const color=c1.clone().lerp(c2,(z+1)*.5);
+    colors.push(color.r,color.g,color.b);
+  }
+  const cloud = new T.BufferGeometry();
+  cloud.setAttribute("position",new T.Float32BufferAttribute(points,3));
+  cloud.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const sprite=document.createElement("canvas");
+  sprite.width=sprite.height=32;
+  const brush=sprite.getContext("2d");
+  const gradient=brush.createRadialGradient(16,16,0,16,16,16);
+  gradient.addColorStop(0,"#fff");
+  gradient.addColorStop(.45,"#fff");
+  gradient.addColorStop(1,"#ffffff00");
+  brush.fillStyle=gradient;
+  brush.fillRect(0,0,32,32);
+  globe.add(new T.Points(cloud,new T.PointsMaterial({
+    map:new T.CanvasTexture(sprite), size:.034, vertexColors:true, transparent:true,
+    opacity:.84, depthWrite:false, blending:T.AdditiveBlending,
+  })));
+  const cities=[[33.69,73.05],[31.55,74.34],[30.20,71.47]].map(([lat,lon])=>xyz(lat,lon,1.32));
+  const pinGeometry = new T.SphereGeometry(.035,12,8);
+  const pinMaterial = new T.MeshBasicMaterial({color:0x8cffe1});
+  cities.forEach(position=>{
+    const pin=new T.Mesh(pinGeometry,pinMaterial);
+    pin.position.copy(position);
+    globe.add(pin);
+  });
+  const tracks=[];
+  cities.forEach((a,index)=>{
+    const b=cities[(index+1)%cities.length];
+    const mid=a.clone().lerp(b,.5).normalize().multiplyScalar(1.76);
+    const path=new T.QuadraticBezierCurve3(a,mid,b);
+    globe.add(new T.Line(new T.BufferGeometry().setFromPoints(path.getPoints(24)),
+      new T.LineBasicMaterial({color:0x72ffe0,transparent:true,opacity:.65})));
+    const spark=new T.Mesh(pinGeometry,pinMaterial);
+    spark.scale.setScalar(.6);
+    globe.add(spark);
+    tracks.push([path,spark,index/3]);
+  });
+  const leadMesh = new T.BoxGeometry(.11,.10,.08);
+  const leadMaterial = new T.MeshBasicMaterial({color:0xb59dff,wireframe:true});
+  const leads = Array.from({length:5},()=>{
+    const node = new T.Mesh(leadMesh,leadMaterial);
+    scene.add(node);
+    return node;
+  });
+  let width=0,height=0, frame=0,previous=0,time=0, tiltX=0,tiltY=0;
+  const labels=[...sceneEl.querySelectorAll(".labels span")];
+  const offsets=[[-69,-17],[13,0],[-65,17]];
+  function resize(){
+    width=sceneEl.clientWidth;height=sceneEl.clientHeight;
+    if(!width || !height)return;
+    renderer.setSize(width,height,false);
+    camera.aspect=width/height;
+    camera.position.z=camera.aspect<.8?7.8:6;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(sceneEl);
+  resize();
+  sceneEl.addEventListener("pointermove",event=>{
+    const bounds=sceneEl.getBoundingClientRect();
+    tiltX=(event.clientY-bounds.top)/bounds.height-.5;
+    tiltY=(event.clientX-bounds.left)/bounds.width-.5;
+  },{passive:true});
+  for(const name of ["pointerleave","pointercancel","pointerup"]) sceneEl.addEventListener(name,()=>{tiltX=tiltY=0;});
+  function draw(now){
+    frame=0;
+    if (!visible || document.hidden) return;
+    const elapsed=previous?Math.min(now-previous,50):16;
+    if (!previous || now-previous>=26) {
+      time+=elapsed*.001; previous=now;
+      globe.rotation.x+=(tiltX*.36-globe.rotation.x)*.055;
+      globe.rotation.y+=(Math.sin(time*.32)*.36+tiltY*.46-globe.rotation.y)*.055;
+      globe.rotation.z=-.2;
+      tracks.forEach(([path,spark,offset])=>spark.position.copy(path.getPoint((time*.43+offset)%1)));
+      leads.forEach((node,i)=>{
+        const a=time*.27+i*Math.PI*2/leads.length;
+        node.position.set(1.67*Math.cos(a),.52*Math.sin(a)+.24*Math.cos(a*2),1.53*Math.sin(a));
+        node.rotation.set(a,.6*a,a);
+      });
+      renderer.render(scene,camera);
+      cities.forEach((city,i)=>{
+        const pt=city.clone().applyMatrix4(globe.matrixWorld).project(camera);
+        labels[i].style.left=((pt.x*.5+.5)*width+offsets[i][0])+"px";
+        labels[i].style.top=((.5-pt.y*.5)*height+offsets[i][1])+"px";
+      });
+      sceneEl.classList.add("loaded");
+      sceneEl.dataset.renderer="webgl";
+    }
+    frame=requestAnimationFrame(draw);
+  }
+  resetScene=()=>{
+    if (visible&&!document.hidden&&!frame) {previous=0;frame=requestAnimationFrame(draw);}
+    if ((!visible||document.hidden)&&frame) {cancelAnimationFrame(frame);frame=0;}
+  };
+  renderer.domElement.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();
+    if(frame)cancelAnimationFrame(frame);
+    resetScene=null;
+    renderer.domElement.remove();
+    sceneEl.classList.remove("loaded");
+    sceneEl.dataset.renderer="svg";
+  });
+  resetScene();
+}
+</script>
+</body>
+</html>
