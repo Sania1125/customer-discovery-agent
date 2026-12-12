@@ -88,3 +88,36 @@
 @keyframes mr-confetti{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-44px) rotate(140deg)}}
 @media(max-width:700px){[data-testid="stMainBlockContainer"]{padding:3.1rem .8rem 2rem}[data-testid="stForm"]{padding:.85rem}.mr-scores{gap:.62rem}.mr-score svg{width:34px;height:34px}.mr-score{grid-template-columns:34px auto}.mr-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}[class*="st-key-lead_card_"]:hover{transform:none}.mr-confetti{display:none}}
+
+/* Streamlit widgets can retain their native theme during a theme transition. */
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] :is(p,strong),
+[data-testid="stWidgetLabel"] :is(p,span),
+[data-testid="stRadio"] label [data-testid="stMarkdownContainer"] p,
+[data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] p,
+[data-testid="stToggle"] label [data-testid="stMarkdownContainer"] p,
+[data-testid="stExpander"] summary :is(p,span),
+[data-testid="stStatusWidget"] summary :is(p,span),
+[data-testid="stSlider"] [role="slider"]{
+  color:var(--ink)!important;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
+[data-testid="stCaptionContainer"] [data-testid="stMarkdownContainer"] p{
+  color:var(--muted)!important;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] a{color:var(--blue)!important}
+[data-baseweb="textarea"],[data-baseweb="input"],[data-baseweb="select"] > div{
+  background-color:var(--field)!important;border-color:var(--line)!important;color:var(--ink)!important;
+}
+[data-baseweb="textarea"] textarea,[data-baseweb="input"] input,[data-baseweb="select"] input{
+  color:var(--ink)!important;background-color:transparent!important;-webkit-text-fill-color:var(--ink);
+}
+[data-baseweb="textarea"] textarea::placeholder,[data-baseweb="input"] input::placeholder,
+[data-baseweb="select"] input::placeholder{
+  color:var(--muted)!important;-webkit-text-fill-color:var(--muted);opacity:1;
+}
+[data-baseweb="select"] > div :is(span,svg){color:var(--ink)!important}
+[data-baseweb="popover"] [role="listbox"],
+[data-baseweb="popover"] [role="option"]{color:var(--ink)!important;background-color:var(--surface)!important}
+[data-baseweb="popover"] [role="option"]:hover,
+[data-baseweb="popover"] [role="option"][aria-selected="true"]{background-color:var(--hover)!important}
