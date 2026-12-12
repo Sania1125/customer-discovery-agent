@@ -130,3 +130,18 @@
 }
 [data-baseweb="select"] [role="combobox"]{color:var(--ink)!important}
 [data-testid="stSlider"] [data-baseweb="slider"] > div > div{color:var(--ink)}
+
+[data-testid="stTextAreaRootElement"],[data-testid="stTextInputRootElement"],
+:is([data-testid="stSelectbox"],[data-testid="stMultiSelect"]) div:has(> input[role="combobox"]){
+  color:var(--ink)!important;background:var(--field)!important;border-color:var(--line)!important;
+}
+:is([data-testid="stTextArea"],[data-testid="stTextInput"],[data-testid="stSelectbox"],[data-testid="stMultiSelect"]) :is(input,textarea){
+  color:var(--ink)!important;-webkit-text-fill-color:var(--ink);background:transparent!important;
+}
+:is([data-testid="stTextArea"],[data-testid="stTextInput"],[data-testid="stSelectbox"],[data-testid="stMultiSelect"]) :is(input,textarea)::placeholder{
+  color:var(--muted)!important;-webkit-text-fill-color:var(--muted);opacity:1;
+}
+:is([data-testid="stSelectbox"],[data-testid="stMultiSelect"]) :is(button,svg),
+[data-testid="stTooltipIcon"] svg{color:var(--muted)!important}
+[data-testid="stSlider"] [data-testid="stTickBar"],[data-testid="stSlider"] [role="slider"] *,
+[data-testid="stSlider"] [data-testid="stMarkdownContainer"] p{color:var(--ink)!important}
