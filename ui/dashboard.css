@@ -146,3 +146,37 @@
 [data-testid="stTooltipIcon"] svg{color:var(--muted)!important}
 [data-testid="stSlider"] [data-testid="stTickBar"],[data-testid="stSlider"] [role="slider"] *,
 [data-testid="stSlider"] [data-testid="stMarkdownContainer"] p{color:var(--ink)!important}
+
+/* React Aria inputs are visually hidden. Style their visible tracks and dots. */
+[data-testid="stSidebar"] label:has(input[role="switch"]) > span + div {
+  background:var(--field)!important;
+  border:1px solid var(--muted)!important;
+  box-sizing:border-box;
+}
+[data-testid="stSidebar"] label:has(input[role="switch"]) > span + div > div {
+  background:var(--muted)!important;
+}
+[data-testid="stSidebar"] label[data-selected="true"]:has(input[role="switch"]) > span + div {
+  background:var(--action)!important;
+  border-color:var(--action)!important;
+}
+[data-testid="stSidebar"] label[data-selected="true"]:has(input[role="switch"]) > span + div > div {
+  background:var(--action-ink)!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"] > span + div > div:first-child {
+  background:var(--surface)!important;
+  border:1px solid var(--muted)!important;
+  box-sizing:border-box;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] > span + div > div:first-child {
+  background:var(--action)!important;
+  border-color:var(--action)!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] > span + div > div:first-child > div {
+  background:var(--action-ink)!important;
+}
+[data-testid="stSidebar"] label:has(input:focus-visible) {
+  outline:2px solid var(--blue);
+  outline-offset:3px;
+  border-radius:.25rem;
+}
