@@ -15,6 +15,8 @@ def score_rings(scores):
         ("Solution fit", scores.fit, "violet"),
         ("Reachability", scores.reachability, "teal"),
     ):
+        if value == 0:
+            continue
         number = int(value)
         rings.append(
             f'<div class="mr-score mr-{color}" aria-label="{label}, {number} out of 100">'
@@ -23,7 +25,8 @@ def score_rings(scores):
             f'<circle class="mr-ring-value" cx="22" cy="22" r="18" pathLength="100" style="--score:{number}"/>'
             f'</svg><strong>{number}</strong><span>{label}</span></div>'
         )
-    st.markdown('<div class="mr-scores">' + "".join(rings) + "</div>", unsafe_allow_html=True)
+    if rings:
+        st.markdown('<div class="mr-scores">' + "".join(rings) + "</div>", unsafe_allow_html=True)
 
 
 def priority_badge():
@@ -84,7 +87,7 @@ def show_card(lead, index, store, run_id, detailed):
     with st.container(border=True, key=f"lead_card_{index}_{run_id}_{lead.id}"):
         st.subheader(escape(lead.name))
         if not lead.sample:
-            if index == 0:
+            if index == 0 and scores.priority > 0:
                 priority_badge()
             search_column, contact_column = st.columns(2)
             with search_column:
@@ -98,7 +101,8 @@ def show_card(lead, index, store, run_id, detailed):
         st.caption(f"{lead.location} · {lead.industry}")
         if lead.sample:
             st.badge("SAMPLE", color="orange")
-        st.markdown(f"**Investigate Priority · {scores.priority}/100**")
+        if scores.priority > 0:
+            st.markdown(f"**Investigate Priority · {scores.priority}/100**")
         _show_business_sources(lead, index)
         with st.expander("Validation and outreach"):
             st.text(f"Likely users (hypothesis) · {lead.explanation.users}")
