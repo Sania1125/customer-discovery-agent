@@ -266,7 +266,8 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                     state_message(str(exc), "error")
                     return
                 loading.empty()
-                status.update(label="Discovery and scoring complete", state="complete", expanded=False)
+                completion = "Discovery and scoring complete" if leads else "Discovery complete"
+                status.update(label=completion, state="complete", expanded=False)
             market_notes = {industry: industry_fit(request, industry)
                             for industry in dict.fromkeys(lead.industry for lead in leads)}
         st.session_state["industry_fit_notes"] = market_notes
