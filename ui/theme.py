@@ -3,11 +3,15 @@ from pathlib import Path
 
 import streamlit as st
 
+PALETTE = Path(__file__).with_name("palette.css").read_text(encoding="utf-8")
 STYLE = Path(__file__).with_name("dashboard.css").read_text(encoding="utf-8")
 
 
 def load_theme(reduced):
     motion = '<style>:root{--motion:0s;--enter:0s;--shine:0s} .mr-pipeline li,[class*="st-key-lead_card_"]{animation:none!important} [class*="st-key-lead_card_"]:hover{transform:none!important}</style>' if reduced else ""
-    theme_type = getattr(getattr(st.context, "theme", None), "type", None)
-    palette = STYLE.replace(':root[data-market-theme="light"]', ':root') if theme_type == "light" else STYLE
-    st.markdown(f"<style>{palette}</style>{motion}", unsafe_allow_html=True)
+    palette = PALETTE.replace(':root[data-market-theme="light"]', ':root') if is_light() else PALETTE
+    st.markdown(f"<style>{STYLE}</style><style>{palette}</style>{motion}", unsafe_allow_html=True)
+
+
+def is_light():
+    return getattr(getattr(st.context, "theme", None), "type", None) == "light"

@@ -265,7 +265,7 @@ def main():
     provider = str(setting("LLM_PROVIDER", "openai")).lower()
     model = setting("OPENAI_MODEL", "gpt-4o-mini")
     with st.sidebar:
-        st.markdown('<span style="color:#79ecd4" aria-hidden="true">◇</span> **Market Research Agent**',
+        st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Market Research Agent**',
                     unsafe_allow_html=True)
         st.header("Discovery settings")
         st.toggle("Reduce motion", key="reduced_motion",

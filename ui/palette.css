@@ -1,0 +1,16 @@
+:root{
+  color-scheme:dark;
+  --bg:#0b1426;--surface:#14223a;--field:#162640;--hover:#203555;--glass:#15233bd9;--line:#3b547a;
+  --ink:#f0f5ff;--muted:#b9c9e2;--blue:#9dc9ff;--violet:#b7aaff;--teal:#83e9df;
+  --action:#a8ccff;--action-hover:#c0dcff;--action-ink:#101e36;--glow:#719fff45;
+  --hero-halo:#253e70;--hero-edge:#172943;--shadow:#050b1865;
+  --sample:#f8c366;--motion:220ms;--enter:390ms;--shine:1.7s;
+  --heading:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
+}
+:root[data-market-theme="light"]{
+  color-scheme:light;
+  --bg:#edf3fc;--surface:#fff;--field:#f0f5fc;--hover:#e4edff;--glass:#ffffffdc;--line:#9caecc;
+  --ink:#172842;--muted:#41567a;--blue:#2257a5;--violet:#5b46a3;--teal:#087069;
+  --action:#2458a8;--action-hover:#19478f;--action-ink:#fff;--glow:#5478bc35;
+  --hero-halo:#d6e5fc;--hero-edge:#e4edfa;--shadow:#162a4b18;
+}

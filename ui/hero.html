@@ -1,27 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-market-theme="__THEME__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap');
-*{box-sizing:border-box}body{margin:0;background:transparent;color:#eff6ff;font-family:Inter,system-ui,sans-serif}
-.hero{position:relative;overflow:hidden;height:388px;border:1px solid #41517e;border-radius:26px;background:radial-gradient(ellipse at 77% 45%,#233774 0%,#171d43 33%,transparent 66%),linear-gradient(120deg,#101a2c,#11142a);isolation:isolate}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#101a2c 8%,#101a2c40 45%,transparent 70%);z-index:1}
+__PALETTE__
+*{box-sizing:border-box}body{margin:0;background:transparent;color:var(--ink);font-family:var(--body)}
+.hero{position:relative;overflow:hidden;height:388px;border:1px solid var(--line);border-radius:26px;background:radial-gradient(ellipse at 77% 45%,var(--hero-halo) 0%,var(--hero-edge) 36%,transparent 74%),linear-gradient(120deg,var(--surface),var(--bg));isolation:isolate}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--surface) 8%,transparent 64%);z-index:1}
 .copy{position:relative;z-index:2;margin:0 0 0 6%;top:50%;transform:translateY(-50%);width:58%;pointer-events:none}
-.mark{width:48px;height:48px;color:#87f4e0;margin-bottom:14px}
+.mark{width:48px;height:48px;color:var(--blue);margin-bottom:14px}
 h1{margin:0;font:700 clamp(2.55rem,5.5vw,4.9rem)/.96 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.063em}
-h1 span{color:#a7baff}p{margin:18px 0 22px;color:#d6e2f8;font-size:clamp(.9rem,1.6vw,1.14rem);line-height:1.45}
-a{pointer-events:auto;display:inline-block;text-decoration:none;color:#081326;background:#9ed9ff;border-radius:10px;padding:12px 18px;font-weight:700;box-shadow:0 0 26px #64b5ff60;transition:box-shadow .22s ease}
-a:hover{box-shadow:0 0 34px #64b5ffb0}a:focus-visible{outline:3px solid #a6fce8;outline-offset:5px}
+h1 span{color:var(--blue)}p{margin:18px 0 22px;color:var(--muted);font-size:clamp(.9rem,1.6vw,1.14rem);line-height:1.45}
+a{pointer-events:auto;display:inline-block;text-decoration:none;color:var(--action-ink);background:var(--action);border-radius:10px;padding:12px 18px;font-weight:700;box-shadow:0 0 26px var(--glow);transition:box-shadow .22s ease}
+a:hover{box-shadow:0 0 34px var(--glow)}a:focus-visible{outline:3px solid var(--teal);outline-offset:5px}
 .scene{position:absolute;inset:0 0 0 46%;touch-action:pan-y}
 .scene canvas,.fallback{position:absolute;inset:0;width:100%;height:100%}
 .fallback{object-fit:contain}.loaded .fallback{visibility:hidden}
 .labels{display:none}.loaded .labels{display:block}
-.labels span{position:absolute;transform:translate(8px,-50%);white-space:nowrap;color:#ecfffc;font-size:11px;text-shadow:0 1px 4px #080e20}
+.labels span{position:absolute;transform:translate(8px,-50%);white-space:nowrap;color:var(--ink);font-size:11px;text-shadow:0 1px 4px var(--bg)}
 .orbit{transform-origin:250px 190px;animation:orbit 20s linear infinite}
 @keyframes orbit{to{transform:rotate(360deg)}}
-@media(max-width:600px){.copy{top:auto;bottom:25px;position:absolute;transform:none;width:90%}.hero::after{background:linear-gradient(0deg,#101a2c 10%,#101a2ce0 39%,transparent 83%)}.scene{inset:-24px 0 95px 13%}.mark{width:31px;height:31px;margin-bottom:9px}p{margin:12px 0 15px}.labels span{font-size:9px}}
+@media(max-width:600px){.copy{top:auto;bottom:25px;position:absolute;transform:none;width:90%}.hero::after{background:linear-gradient(0deg,var(--surface) 10%,var(--glass) 39%,transparent 83%)}.scene{inset:-24px 0 95px 13%}.mark{width:31px;height:31px;margin-bottom:9px}p{margin:12px 0 15px}.labels span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -36,7 +37,7 @@ a:hover{box-shadow:0 0 34px #64b5ffb0}a:focus-visible{outline:3px solid #a6fce8;
   <div class="scene" id="scene" aria-hidden="true" data-renderer="svg">
     <svg class="fallback" viewBox="0 0 500 380">
       <defs>
-        <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#83b8ff"/></pattern>
+        <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="var(--blue)"/></pattern>
         <radialGradient id="aura"><stop stop-color="#536dd8" stop-opacity=".5"/><stop offset="1" stop-color="#171e39" stop-opacity="0"/></radialGradient>
       </defs>
       <circle cx="250" cy="190" r="182" fill="url(#aura)"/>
@@ -44,12 +45,12 @@ a:hover{box-shadow:0 0 34px #64b5ffb0}a:focus-visible{outline:3px solid #a6fce8;
       <ellipse cx="250" cy="190" rx="71" ry="132" fill="none" stroke="#7193d5" opacity=".43"/>
       <ellipse cx="250" cy="190" rx="132" ry="43" fill="none" stroke="#7193d5" opacity=".43"/>
       <g class="orbit"><ellipse cx="250" cy="190" rx="166" ry="81" fill="none" stroke="#947df4" stroke-dasharray="3 7"/>
-      <rect x="79" y="185" width="10" height="10" rx="3" fill="#a995ff"/><rect x="410" y="185" width="10" height="10" rx="3" fill="#a995ff"/></g>
-      <path d="M221 166 Q255 119 274 185 Q261 222 222 218 Q199 192 221 166" fill="none" stroke="#7dffe1" stroke-width="2"/>
-      <g font-family="Inter, sans-serif" font-size="12" fill="#e9fff9">
-        <circle cx="221" cy="166" r="5" fill="#90ffe1"/><text x="155" y="153">Islamabad</text>
-        <circle cx="274" cy="185" r="5" fill="#90ffe1"/><text x="285" y="187">Lahore</text>
-        <circle cx="222" cy="218" r="5" fill="#90ffe1"/><text x="174" y="239">Multan</text>
+      <rect x="79" y="185" width="10" height="10" rx="3" fill="var(--violet)"/><rect x="410" y="185" width="10" height="10" rx="3" fill="var(--violet)"/></g>
+      <path d="M221 166 Q255 119 274 185 Q261 222 222 218 Q199 192 221 166" fill="none" stroke="var(--teal)" stroke-width="2"/>
+      <g font-family="Inter, sans-serif" font-size="12" fill="var(--ink)">
+        <circle cx="221" cy="166" r="5" fill="var(--teal)"/><text x="155" y="153">Islamabad</text>
+        <circle cx="274" cy="185" r="5" fill="var(--teal)"/><text x="285" y="187">Lahore</text>
+        <circle cx="222" cy="218" r="5" fill="var(--teal)"/><text x="174" y="239">Multan</text>
       </g>
     </svg>
     <div class="labels"><span>Islamabad</span><span>Lahore</span><span>Multan</span></div>

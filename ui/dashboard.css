@@ -1,17 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-:root{
-  color-scheme:dark;--bg:#090e1c;--surface:#141c32;--hover:#202d49;--glass:#18223bc4;--line:#39496c;
-  --ink:#eef3ff;--muted:#b4c0d8;--blue:#7ebdff;--violet:#b8a5ff;--teal:#79ecd4;--sample:#f8c366;
-  --shadow:#04091765;--motion:220ms;--enter:390ms;--shine:1.7s;
-  --heading:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
-}
-:root[data-market-theme="light"]{
-  color-scheme:light;--bg:#f3f7ff;--surface:#fff;--hover:#e4edff;--glass:#ffffffd9;--line:#8799bd;
-  --ink:#131e36;--muted:#334768;--blue:#1551a5;--violet:#52399e;--teal:#005d4f;--sample:#795004;--shadow:#13224919;
-}
 [data-testid="stAppViewContainer"]{
-  background:radial-gradient(ellipse at 78% 0%,#4551a522 0%,transparent 48%),
-    radial-gradient(ellipse at 8% 78%,#155f8020 0%,transparent 45%),var(--bg);
+  background:radial-gradient(ellipse at 78% 0%,#719fff16 0%,transparent 48%),
+    radial-gradient(ellipse at 8% 78%,#719fff10 0%,transparent 45%),var(--bg);
   color:var(--ink);font-family:var(--body);
 }
 [data-testid="stAppViewContainer"] h1,[data-testid="stAppViewContainer"] h2,
@@ -25,17 +15,23 @@
   border:1px solid var(--line);border-radius:1rem;background:var(--glass);
 }
 [data-testid="stForm"]{padding:1.4rem;box-shadow:0 16px 46px var(--shadow)}
-[data-testid="stWidgetLabel"] p{font-weight:600}
-[data-testid="stBaseButton-primary"]{
-  color:#0a1630;background:#a9cfff;border-color:#a9cfff;font-weight:700;
-  box-shadow:0 0 22px #6098ff45;border-radius:.65rem;
+[data-testid="stWidgetLabel"] p{font-weight:600;color:var(--ink)}
+[data-baseweb="textarea"],[data-baseweb="input"],[data-baseweb="select"] > div{
+  background:var(--field);border-color:var(--line);color:var(--ink);
 }
-[data-testid="stBaseButton-primary"]:hover{background:#c5dfff;color:#081326;border-color:#c5dfff;box-shadow:0 0 26px #83a8ff80}
+[data-baseweb="textarea"] textarea,[data-baseweb="input"] input{background:transparent;color:var(--ink)}
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{color:inherit}
+
+[data-testid="stBaseButton-primary"]{
+  color:var(--action-ink);background:var(--action);border-color:var(--action);font-weight:700;
+  box-shadow:0 0 22px var(--glow);border-radius:.65rem;
+}
+[data-testid="stBaseButton-primary"]:hover{background:var(--action-hover);color:var(--action-ink);border-color:var(--action-hover);box-shadow:0 0 26px var(--glow)}
 [data-testid="stButton"] button,[data-testid="stLinkButton"] a,[data-testid="stFormSubmitButton"] button{
   transition:box-shadow var(--motion),background-color var(--motion),border-color var(--motion)
 }
 [data-testid="stLinkButton"] a{background:var(--surface);border-color:var(--line);border-radius:.65rem;}
-[data-testid="stLinkButton"] a:hover{background:var(--hover);border-color:var(--blue);color:var(--ink);box-shadow:0 0 17px #6cb9ff40}
+[data-testid="stLinkButton"] a:hover{background:var(--hover);border-color:var(--blue);color:var(--ink);box-shadow:0 0 17px var(--glow)}
 :where(button,a,input,textarea,select,summary,[role="radio"]):focus-visible{outline:2px solid var(--teal)!important;outline-offset:3px}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){
   position:relative;
@@ -57,7 +53,7 @@
 @media(hover:hover) and (pointer:fine){
   [class*="st-key-lead_card_"]:hover{transform:perspective(950px) rotateX(1.4deg) rotateY(-1.25deg) translateY(-2px);box-shadow:0 12px 30px var(--shadow)}
 }
-.mr-priority{display:inline-block;color:var(--teal);background:#15987f24;border:1px solid #5acbb2;padding:.22rem .6rem;border-radius:999px;box-shadow:0 0 14px #5acbb23e;font-size:.83rem;font-weight:700}
+.mr-priority{display:inline-block;color:var(--blue);background:var(--hover);border:1px solid var(--line);padding:.22rem .6rem;border-radius:999px;box-shadow:0 0 14px var(--glow);font-size:.83rem;font-weight:700}
 .mr-scores{display:flex;gap:1.2rem;flex-wrap:wrap;margin:.35rem 0}
 .mr-score{display:grid;grid-template-columns:46px auto;grid-template-rows:auto auto;column-gap:.48rem;align-items:center}
 .mr-score svg{width:44px;height:44px;grid-row:1/3;transform:rotate(-90deg);fill:none;stroke-width:3}
