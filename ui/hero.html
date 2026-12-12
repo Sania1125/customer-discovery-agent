@@ -54,14 +54,20 @@ html[data-static="true"] *,html[data-static="true"] *::before,html[data-static="
       <ellipse cx="250" cy="190" rx="132" ry="43" fill="none" stroke="#7193d5" opacity=".43"/>
       <g class="orbit"><ellipse cx="250" cy="190" rx="166" ry="81" fill="none" stroke="#947df4" stroke-dasharray="3 7"/>
       <rect x="79" y="185" width="10" height="10" rx="3" fill="var(--violet)"/><rect x="410" y="185" width="10" height="10" rx="3" fill="var(--violet)"/></g>
-      <path d="M221 166 Q255 119 274 185 Q261 222 222 218 Q199 192 221 166" fill="none" stroke="var(--teal)" stroke-width="2"/>
-      <g font-family="Inter, sans-serif" font-size="12" fill="var(--ink)">
-        <circle cx="221" cy="166" r="5" fill="var(--teal)"/><text x="155" y="153">Islamabad</text>
-        <circle cx="274" cy="185" r="5" fill="var(--teal)"/><text x="285" y="187">Lahore</text>
-        <circle cx="222" cy="218" r="5" fill="var(--teal)"/><text x="174" y="239">Multan</text>
+      <path d="M196 282 Q187 260 236 265 Q210 244 237 241 Q258 233 230 214 Q204 177 169 195 Q153 149 216 117 Q234 98 252 129 Q300 144 292 178 Q294 194 268 197 Q245 184 230 214" fill="none" stroke="var(--teal)" stroke-opacity=".65" stroke-width="1.5"/>
+      <g font-family="Inter, sans-serif" font-size="11" fill="var(--ink)">
+        <path d="M252 129 L261 102" stroke="var(--blue)" opacity=".65"/><circle cx="252" cy="129" r="3.5" fill="var(--teal)"/><text x="261" y="105" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Islamabad</text>
+        <path d="M292 178 L315 170" stroke="var(--blue)" opacity=".65"/><circle cx="292" cy="178" r="3.5" fill="var(--teal)"/><text x="315" y="173" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Lahore</text>
+        <path d="M230 214 L174 227" stroke="var(--blue)" opacity=".65"/><circle cx="230" cy="214" r="3.5" fill="var(--teal)"/><text x="174" y="230" text-anchor="end" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Multan</text>
+        <path d="M196 282 L145 308" stroke="var(--blue)" opacity=".65"/><circle cx="196" cy="282" r="3.5" fill="var(--teal)"/><text x="145" y="311" text-anchor="end" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Karachi</text>
+        <path d="M236 265 L259 289" stroke="var(--blue)" opacity=".65"/><circle cx="236" cy="265" r="3.5" fill="var(--teal)"/><text x="259" y="292" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Hyderabad</text>
+        <path d="M169 195 L129 192" stroke="var(--blue)" opacity=".65"/><circle cx="169" cy="195" r="3.5" fill="var(--teal)"/><text x="129" y="195" text-anchor="end" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Quetta</text>
+        <path d="M216 117 L157 93" stroke="var(--blue)" opacity=".65"/><circle cx="216" cy="117" r="3.5" fill="var(--teal)"/><text x="157" y="96" text-anchor="end" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Peshawar</text>
+        <path d="M268 197 L299 220" stroke="var(--blue)" opacity=".65"/><circle cx="268" cy="197" r="3.5" fill="var(--teal)"/><text x="299" y="223" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Faisalabad</text>
+        <path d="M237 241 L265 251" stroke="var(--blue)" opacity=".65"/><circle cx="237" cy="241" r="3.5" fill="var(--teal)"/><text x="265" y="254" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="2.5">Sukkur</text>
       </g>
     </svg>
-    <div class="labels"><span>Islamabad</span><span>Lahore</span><span>Multan</span></div>
+    <div class="labels"><span data-lat="33.69" data-lon="73.05" data-dx="9" data-dy="-35">Islamabad</span><span data-lat="31.55" data-lon="74.34" data-dx="34" data-dy="-3">Lahore</span><span data-lat="30.2" data-lon="71.47" data-dx="-65" data-dy="18">Multan</span><span data-lat="24.86" data-lon="67.01" data-dx="-55" data-dy="44">Karachi</span><span data-lat="25.4" data-lon="68.37" data-dx="23" data-dy="45">Hyderabad</span><span data-lat="30.18" data-lon="66.98" data-dx="-65" data-dy="3">Quetta</span><span data-lat="34.01" data-lon="71.58" data-dx="-70" data-dy="-35">Peshawar</span><span data-lat="31.42" data-lon="73.08" data-dx="26" data-dy="24">Faisalabad</span><span data-lat="27.71" data-lon="68.86" data-dx="26" data-dy="33">Sukkur</span></div>
   </div>
 </section>
 <script>
@@ -142,7 +148,8 @@ function startGlobe() {
     map:new T.CanvasTexture(sprite), size:.034, vertexColors:true, transparent:true,
     opacity:.84, depthWrite:false, blending:T.AdditiveBlending,
   })));
-  const cities=[[33.69,73.05],[31.55,74.34],[30.20,71.47]].map(([lat,lon])=>xyz(lat,lon,1.32));
+  const labels=[...sceneEl.querySelectorAll(".labels span")];
+  const cities=labels.map(({dataset})=>xyz(Number(dataset.lat),Number(dataset.lon),1.32));
   const pinGeometry = new T.SphereGeometry(.035,12,8);
   const pinMaterial = new T.MeshBasicMaterial({color:0x8cffe1});
   cities.forEach(position=>{
@@ -152,7 +159,7 @@ function startGlobe() {
   });
   const tracks=[];
   cities.forEach((a,index)=>{
-    const b=cities[(index+1)%cities.length];
+    const b=cities[[6,7,5,4,8,6,2,0,2][index]];
     const mid=a.clone().lerp(b,.5).normalize().multiplyScalar(1.76);
     const path=new T.QuadraticBezierCurve3(a,mid,b);
     globe.add(new T.Line(new T.BufferGeometry().setFromPoints(path.getPoints(24)),
@@ -160,7 +167,7 @@ function startGlobe() {
     const spark=new T.Mesh(pinGeometry,pinMaterial);
     spark.scale.setScalar(.6);
     globe.add(spark);
-    tracks.push([path,spark,index/3]);
+    tracks.push([path,spark,index/cities.length]);
   });
   const leadMesh = new T.BoxGeometry(.11,.10,.08);
   const leadMaterial = new T.MeshBasicMaterial({color:0xb59dff,wireframe:true});
@@ -185,8 +192,6 @@ function startGlobe() {
     return node;
   });
   let width=0,height=0, frame=0,previous=0,time=0, tiltX=0,tiltY=0;
-  const labels=[...sceneEl.querySelectorAll(".labels span")];
-  const offsets=[[-69,-17],[13,0],[-65,17]];
   function resize(){
     width=sceneEl.clientWidth;height=sceneEl.clientHeight;
     if(!width || !height)return;
@@ -227,8 +232,8 @@ function startGlobe() {
       renderer.render(scene,camera);
       cities.forEach((city,i)=>{
         const pt=city.clone().applyMatrix4(globe.matrixWorld).project(camera);
-        labels[i].style.left=((pt.x*.5+.5)*width+offsets[i][0])+"px";
-        labels[i].style.top=((.5-pt.y*.5)*height+offsets[i][1])+"px";
+        labels[i].style.left=((pt.x*.5+.5)*width+Number(labels[i].dataset.dx))+"px";
+        labels[i].style.top=((.5-pt.y*.5)*height+Number(labels[i].dataset.dy))+"px";
       });
       sceneEl.classList.add("loaded");
       sceneEl.dataset.renderer="webgl";
