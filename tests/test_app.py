@@ -77,19 +77,23 @@ def test_personal_live_uses_session_keys_and_tracker(tmp_path, monkeypatch):
     requests = []
 
     def discover(request, search, report):
-        requests.append((request.city, search.key))
+        requests.append((request.city, request.industry, search.key))
         return [], []
 
     monkeypatch.setattr(serper_discovery, "discover_with_serper", discover)
     app = AppTest.from_file(str(APP)).run()
     app.sidebar.radio[0].set_value("Live").run()
     next(field for field in app.text_input if field.label == "Serper API key").set_value("personal-serper")
+    industry = next(field for field in app.selectbox if field.label == "Target industry (optional)")
+    assert industry.value == "Auto-detect from brief"
+    assert "Pharmacies" in industry.options
+    industry.select("Pharmacies")
     app.text_area[0].set_value("Pharmacies need to track inventory.")
     app.text_area[1].set_value("A dashboard with reorder alerts.")
     next(field for field in app.selectbox if field.label == "City").select("Karachi")
     next(button for button in app.button if button.label == "Find prospects").click().run()
     assert not app.exception
-    assert requests == [("Karachi", "personal-serper")]
+    assert requests == [("Karachi", "Pharmacies", "personal-serper")]
     assert not team_db.exists()
 
     next(button for button in app.button if button.label == "Clear session key").click().run()
