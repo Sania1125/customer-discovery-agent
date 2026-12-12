@@ -172,7 +172,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
                 state_message("Set LLM_PROVIDER to openai to enable live discovery.", "error")
                 return
             if not serper_key or not openai_key:
-                state_message("Live discovery requires SERPER_API_KEY and OPENAI_API_KEY. Add them in Streamlit secrets or your environment.", "error")
+                state_message("Live discovery requires SERPER_API_KEY and OPENAI_API_KEY. Use the Personal Live API keys panel if available, or ask the app owner to configure provider secrets.", "error")
                 return
             with st.status("Discovering prospects…", expanded=True) as status:
                 loading = st.empty()
@@ -262,6 +262,31 @@ def team_access():
     return False
 
 
+def personal_live_credentials():
+    """Collect keys from a public visitor without touching owner configuration."""
+    st.info("Use your own Serper and OpenAI API keys for Live search. Provider charges or quotas apply.")
+    st.caption("Keys stay in this session and are sent to their matching provider. "
+               "Use Clear session keys when finished. Export saved leads before closing the app.")
+
+    def clear_keys():
+        for key in ("personal_serper_key", "personal_openai_key"):
+            st.session_state.pop(key, None)
+
+    with st.sidebar.expander("Personal Live API keys", expanded=True):
+        serper = st.text_input("Serper API key", type="password", key="personal_serper_key",
+                               max_chars=512)
+        openai = st.text_input("OpenAI API key", type="password", key="personal_openai_key",
+                               max_chars=512)
+        st.button("Clear session keys", on_click=clear_keys)
+    return serper.strip(), openai.strip()
+
+
+def session_tracker(key):
+    if key not in st.session_state:
+        st.session_state[key] = TemporaryDirectory(prefix="discovery-session-")
+    return LeadStore(Path(st.session_state[key].name) / "leads.sqlite3")
+
+
 def main():
     st.set_page_config(page_title="Customer Discovery Agent · Finding Real Buyers for Digital Solutions",
                        page_icon="🔎", layout="wide")
@@ -281,7 +306,7 @@ def main():
         st.caption("Listings marked closed or inactive are excluded. Use Search live to check whether a business is still operating.")
         mode = st.radio("Mode", ("Map Search", "Sample", "Live"))
         page = st.radio("Go to", ("Search", "Saved Leads"))
-        provider_chips(serper_key, openai_key)
+        provider_status = st.empty()
         with st.expander("Providers and scoring"):
             st.write("Problem evidence and solution fit score their own signal type. Use the best source per hostname "
                      "after removing www. The top three get 65, 25 and 10 points before weighting.")
@@ -297,15 +322,27 @@ def main():
             st.caption("Saved map leads stay in this browser session. Export a CSV backup before closing it.")
     if mode == "Sample":
         sample_banner()
-    if mode == "Live" and not team_access():
+    personal_live = mode == "Live" and len(str(setting("DISCOVERY_ACCESS_TOKEN"))) < 32
+    if mode == "Live":
+        scope = "personal" if personal_live else "team"
+        if st.session_state.get("live_scope") != scope:
+            stored = st.session_state.get("discovery")
+            if stored and stored[0] == "Live":
+                st.session_state.pop("discovery")
+            st.session_state["live_scope"] = scope
+    if personal_live:
+        serper_key, openai_key = personal_live_credentials()
+    with provider_status.container():
+        provider_chips(serper_key, openai_key)
+    if mode == "Live" and not personal_live and not team_access():
         return
     path = Path(setting("DISCOVERY_DB_PATH", "discovery.sqlite3")).expanduser()
     try:
         store = None
         if mode == "Map Search":
-            if "map_tracker_dir" not in st.session_state:
-                st.session_state["map_tracker_dir"] = TemporaryDirectory(prefix="discovery-map-")
-            store = LeadStore(Path(st.session_state["map_tracker_dir"].name) / "leads.sqlite3")
+            store = session_tracker("map_tracker_dir")
+        elif personal_live:
+            store = session_tracker("personal_live_tracker_dir")
         elif mode == "Live":
             store = LeadStore(path)
         if page == "Saved Leads":

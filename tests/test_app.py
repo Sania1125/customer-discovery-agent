@@ -63,3 +63,36 @@ def test_unmatched_brief_runs_exploratory_search(tmp_path, monkeypatch):
     assert not app.exception
     assert any(line.value.startswith("Industries to explore") for line in app.caption)
     assert app.subheader
+
+
+def test_personal_live_uses_session_keys_and_tracker(tmp_path, monkeypatch):
+    from core import pipeline
+
+    team_db = tmp_path / "team.sqlite3"
+    monkeypatch.setenv("DISCOVERY_DB_PATH", str(team_db))
+    monkeypatch.setenv("DISCOVERY_ACCESS_TOKEN", "")
+    monkeypatch.setenv("SERPER_API_KEY", "unused-owner-serper")
+    monkeypatch.setenv("OPENAI_API_KEY", "unused-owner-openai")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    requests = []
+
+    def discover(request, search, llm, report):
+        requests.append((request.city, search.key, llm.key))
+        return [], []
+
+    monkeypatch.setattr(pipeline, "discover", discover)
+    app = AppTest.from_file(str(APP)).run()
+    app.sidebar.radio[0].set_value("Live").run()
+    next(field for field in app.text_input if field.label == "Serper API key").set_value("personal-serper")
+    next(field for field in app.text_input if field.label == "OpenAI API key").set_value("personal-openai")
+    app.text_area[0].set_value("Pharmacies need to track inventory.")
+    app.text_area[1].set_value("A dashboard with reorder alerts.")
+    next(field for field in app.selectbox if field.label == "City").select("Karachi")
+    next(button for button in app.button if button.label == "Find prospects").click().run()
+    assert not app.exception
+    assert requests == [("Karachi", "personal-serper", "personal-openai")]
+    assert not team_db.exists()
+
+    next(button for button in app.button if button.label == "Clear session keys").click().run()
+    assert not app.exception
+    assert not any(field.value for field in app.text_input if field.label.endswith("API key"))

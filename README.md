@@ -9,7 +9,7 @@ The sample preset uses **SocietyFix Hostel** in Multan, Pakistan. It shows how h
 1. Unzip the project, open a terminal in the folder containing `app.py`, and use Python 3.10 or newer.
 2. Create an environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell.
 3. Install dependencies with `python -m pip install -r requirements.txt`.
-4. For Live mode, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add the provider keys and a team passphrase. Environment variables of the same names also work.
+4. For team Live access, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add the provider keys and a team passphrase. Environment variables of the same names also work.
 5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, click Find prospects to see the fictional walkthrough.
 
 | Setting | Purpose |
@@ -58,7 +58,7 @@ Evidence-strength badges reflect **Problem Evidence**. Strong is 65–100, Moder
 3. In **Advanced settings**, choose a supported Python version of 3.10 or newer. Paste the TOML settings there if Live mode is needed.
 4. Deploy and open the generated URL. Run the sample preset, then smoke-test Live mode with your configured keys. [Deploy an app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Configure secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
 
-Community Cloud storage is ephemeral. The SQLite file can disappear on restart or redeployment. Use **Saved Leads → CSV backup and restore** to export a backup with source URLs, statuses, and notes. Restore only your own exports. The import adds new records and keeps records already saved. Public visitors can use the sample. Live search and the shared tracker require the team passphrase. Keep notes within the intended team and rotate the passphrase if access changes.
+Community Cloud storage is ephemeral. The SQLite file can disappear on restart or redeployment. Use **Saved Leads → CSV backup and restore** to export a backup with source URLs, statuses, and notes. Restore only your own exports. The import adds new records and keeps records already saved. When no team passphrase is configured, visitors can select **Live** and enter both their own API keys under **Personal Live API keys**. The keys and the personal tracker are scoped to the session. Use **Clear session keys** when finished. When a valid team passphrase is configured, Live search uses the owner's provider credentials and shared tracker behind the passphrase. Keep notes within the intended team and rotate the passphrase if access changes.
 
 ## Known limitations
 
