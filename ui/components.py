@@ -116,10 +116,8 @@ def show_card(lead, index, store, run_id, detailed):
                 st.error("The lead could not be saved. Check that the tracker database is writable.")
 
 
-def provider_chips(serper_key, openai_key):
-    chips = []
-    for name, configured in (("Serper", serper_key), ("OpenAI", openai_key)):
-        state = "ready" if configured else "missing"
-        label = "Key configured" if configured else "Key missing"
-        chips.append(f'<span class="mr-provider mr-{state}"><strong>{name}</strong> {label}</span>')
-    st.markdown('<div class="mr-providers">' + "".join(chips) + "</div>", unsafe_allow_html=True)
+def provider_chips(serper_key):
+    state = "ready" if serper_key else "missing"
+    label = "Key configured" if serper_key else "Key missing"
+    st.markdown(f'<div class="mr-providers"><span class="mr-provider mr-{state}">'
+                f'<strong>Serper</strong> {label}</span></div>', unsafe_allow_html=True)
