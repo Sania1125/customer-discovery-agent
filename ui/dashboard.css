@@ -10,6 +10,7 @@
 [data-testid="stHeader"]{background:var(--bg)}
 [data-testid="stSidebar"]{background:var(--surface);border-right:1px solid var(--line)}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{color:var(--muted)}
+[data-testid="stCaptionContainer"]{opacity:1!important}
 [data-testid="stCaptionContainer"] a{color:var(--blue)}
 [data-testid="stForm"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stExpander"] details{
   border:1px solid var(--line);border-radius:1rem;background:var(--glass);
