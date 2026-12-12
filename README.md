@@ -2,7 +2,7 @@
 
 Find local organizations that could use a digital solution. Enter a problem, a proposed solution, and a city. The app retrieves candidate businesses, shows the public evidence behind their ranking, and drafts outreach in English or Roman Urdu.
 
-The sample preset uses **SocietyFix Hostel** in Multan, Pakistan. It shows how hostel staff could review, assign, and resolve student maintenance complaints. Every sample business is fictional and marked **SAMPLE**. Sample mode needs no API credentials.
+The **SocietyFix Hostel** demo starts with a prewritten maintenance brief and displays public directory listings from Multan, Lahore, and Islamabad. Use the listings to identify prospects for follow-up. Sample mode needs no API credentials.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ The sample preset uses **SocietyFix Hostel** in Multan, Pakistan. It shows how h
 2. Create an environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell.
 3. Install dependencies with `python -m pip install -r requirements.txt`.
 4. For team Live access, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and add your Serper key and a team passphrase. Environment variables of the same names also work.
-5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, click Find prospects to see the fictional walkthrough.
+5. Run `python -m streamlit run app.py`. Open the URL printed in the terminal. In Sample mode, click Find prospects to see the multi-city hostel walkthrough.
 
 | Setting | Purpose |
 | --- | --- |

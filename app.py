@@ -20,13 +20,13 @@ from core.pakistan_index import PAKISTAN_CITIES, city_center, index_records
 from core.reviewed_evidence import add_reviewed_evidence
 from core.search_providers import SerperProvider
 from db import LeadStore
-from sample_data import PRESET, sample_leads
+from sample_data import PRESET
 from schemas import SearchRequest
 from tracker_ui import render_tracker
 from ui.animations import discovery_stage, radar
 from ui.background3d import show_background
 from ui.radar3d import show_radar
-from ui.components import provider_chips, sample_banner, show_card, state_message
+from ui.components import provider_chips, show_card, state_message
 from ui.hero3d import search_hero
 from ui.theme import load_theme
 
@@ -108,57 +108,73 @@ def search_mapped_industries(request, categories):
     return list(combined.values())[:request.limit], warnings
 
 
-def show_public_hostel_case():
-    request = SearchRequest(**PRESET)
-    case, = add_reviewed_evidence(request, "Hostels", [])
-    with st.container(border=True):
-        st.badge("REAL-WORLD CASE", color="blue")
-        st.subheader("Amna Hall, Bahauddin Zakariya University")
-        st.caption("Multan, Pakistan")
-        st.write("BZU lists Amna Hall as a girls’ hostel. An undated public review reported electricity "
-                 "and water supply issues. The current conditions and how staff handle repairs are unknown.")
-        official, review = st.columns(2)
-        with official:
-            st.link_button("Official BZU hostel listing", case.sources[0].url)
-        with review:
-            st.link_button("Public review listing", case.sources[1].url)
-        st.write("**How SocietyFix could help:** Students could log maintenance requests, and staff could "
-                 "assign repairs and record when each request is resolved.")
-        st.text(case.explanation.question)
+def sample_hostel_search():
+    st.header("SocietyFix Hostel demo", anchor="research-brief")
+    with st.form("hostel_sample"):
+        st.text_area(
+            "Problem to solve",
+            value="Hostel students need a simple way to report maintenance problems and see when repairs are completed.",
+            disabled=True,
+        )
+        st.text_area(
+            "Proposed digital solution",
+            value="SocietyFix lets students report issues online. Hostel management assigns and fixes each issue, "
+                  "then updates its status so students can follow the progress.",
+            disabled=True,
+        )
+        st.caption("Demo locations: Multan, Lahore, and Islamabad")
+        submitted = st.form_submit_button("Find prospects", type="primary")
+    if submitted:
+        st.session_state["hostel_sample_searched"] = True
+    if not st.session_state.get("hostel_sample_searched"):
+        return
+
+    st.header("Hostel prospects by city")
+    st.caption("These public directory listings are starting points for research. "
+               "Confirm each hostel’s current operations and repair process directly.")
+    for city in ("Multan", "Lahore", "Islamabad"):
+        request = SearchRequest(**{**PRESET, "city": city}, limit=3)
+        st.subheader(city)
+        for lead in directory_hostels(request, "Hostels"):
+            with st.container(border=True):
+                st.markdown(f"**{lead.name}**")
+                st.caption(lead.location)
+                st.link_button("View public directory listing", lead.sources[0].url)
 
 
 def search_page(mode, store, serper_key):
     search_hero(st.session_state.get("reduced_motion", False))
+    if mode == "Sample":
+        sample_hostel_search()
+        return
     st.header("Research brief")
     with st.form("search"):
-        data = PRESET if mode == "Sample" else {}
-        if mode != "Sample":
-            problem_col, solution_col = st.columns(2)
-            with problem_col:
-                problem = st.text_area("Problem to solve", key="problem", max_chars=2000, height=116,
-                                       placeholder="Describe the business problem")
-            with solution_col:
-                solution = st.text_area("Proposed digital solution and main features", key="solution",
-                                        max_chars=2000, height=116, placeholder="Describe what your solution does")
-            city_col, country_col = st.columns(2)
-            with city_col:
-                city = st.selectbox("City", PAKISTAN_CITIES, index=None, key="city_picker",
-                                    placeholder="Select or type a city", accept_new_options=True)
-            with country_col:
-                country = st.text_input("Country", value="Pakistan", key="country", max_chars=100)
-            data = {"problem": problem, "solution": solution, "city": city or "", "country": country}
-            if mode == "Map Search":
-                category = st.selectbox(
-                    "Mapped industry", ("Auto-detect from brief", *CATEGORIES),
-                    help="Type to filter industries. Choose Other mapped businesses for specialty shops, offices, and trades.",
-                )
-            else:
-                industry = st.selectbox(
-                    "Target industry (optional)", ("Auto-detect from brief", *CATEGORIES),
-                    key="live_industry_picker", accept_new_options=True,
-                    help="Choose an industry, type a custom one, or let the app infer it from your brief.",
-                )
-                data["industry"] = "" if industry == "Auto-detect from brief" else industry or ""
+        problem_col, solution_col = st.columns(2)
+        with problem_col:
+            problem = st.text_area("Problem to solve", key="problem", max_chars=2000, height=116,
+                                   placeholder="Describe the business problem")
+        with solution_col:
+            solution = st.text_area("Proposed digital solution and main features", key="solution",
+                                    max_chars=2000, height=116, placeholder="Describe what your solution does")
+        city_col, country_col = st.columns(2)
+        with city_col:
+            city = st.selectbox("City", PAKISTAN_CITIES, index=None, key="city_picker",
+                                placeholder="Select or type a city", accept_new_options=True)
+        with country_col:
+            country = st.text_input("Country", value="Pakistan", key="country", max_chars=100)
+        data = {"problem": problem, "solution": solution, "city": city or "", "country": country}
+        if mode == "Map Search":
+            category = st.selectbox(
+                "Mapped industry", ("Auto-detect from brief", *CATEGORIES),
+                help="Type to filter industries. Choose Other mapped businesses for specialty shops, offices, and trades.",
+            )
+        else:
+            industry = st.selectbox(
+                "Target industry (optional)", ("Auto-detect from brief", *CATEGORIES),
+                key="live_industry_picker", accept_new_options=True,
+                help="Choose an industry, type a custom one, or let the app infer it from your brief.",
+            )
+            data["industry"] = "" if industry == "Auto-detect from brief" else industry or ""
         limit = st.slider("Number of leads", 3, 20, 5)
         language = st.selectbox("Outreach language", ("English", "Roman Urdu"))
         submitted = st.form_submit_button("Find prospects", type="primary")
@@ -171,9 +187,7 @@ def search_page(mode, store, serper_key):
             labels = ", ".join(str(item["loc"][0]).replace("_", " ") for item in exc.errors())
             st.error(f"Fill in the required fields with more detail. Check {labels}.")
             return
-        if mode == "Sample":
-            leads, warnings = sample_leads(request), []
-        elif mode == "Map Search":
+        if mode == "Map Search":
             automatic = category == "Auto-detect from brief"
             categories = infer_categories(request.problem, request.solution) if automatic else [category]
             exploratory = not categories
@@ -222,8 +236,6 @@ def search_page(mode, store, serper_key):
     stored = st.session_state.get("discovery")
     if stored and stored[0] == mode:
         _, leads, warnings = stored
-        if mode == "Sample":
-            show_public_hostel_case()
         markets = st.session_state.get("market_hypotheses", []) if mode == "Map Search" else []
         if markets:
             label = "Industries to explore" if st.session_state.get("market_exploratory") else "Possible industries"
@@ -235,10 +247,10 @@ def search_page(mode, store, serper_key):
         if not leads and not notes:
             state_message("No relevant organizations could be verified. Try broadening the industry or describing the problem in simpler terms.")
         else:
-            detailed = mode == "Sample" or st.sidebar.toggle("Show business sources and save controls", key="lead_details")
+            detailed = st.sidebar.toggle("Show business sources and save controls", key="lead_details")
             if detailed:
                 st.subheader(f"{len(leads)} ranked prospects")
-            if mode != "Sample" and detailed:
+            if detailed:
                 if st.checkbox("Show only prospects with a listed business contact"):
                     leads = [lead for lead in leads
                              if any(claim.evidence_type == "contact_channel" for claim in lead.claims)]
@@ -328,8 +340,6 @@ def main():
         with st.sidebar:
             st.caption("Map data © OpenStreetMap contributors · [License](https://www.openstreetmap.org/copyright).")
             st.caption("Saved map leads stay in this browser session. Export a CSV backup before closing it.")
-    if mode == "Sample":
-        sample_banner()
     personal_live = mode == "Live" and len(str(setting("DISCOVERY_ACCESS_TOKEN"))) < 32
     if mode == "Live":
         scope = "personal" if personal_live else "team"
