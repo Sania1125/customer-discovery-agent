@@ -6,8 +6,8 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 __PALETTE__
-*{box-sizing:border-box}body{margin:0;background:transparent;color:var(--ink);font-family:var(--body)}
-.hero{position:relative;overflow:hidden;height:388px;border:1px solid var(--line);border-radius:26px;background:radial-gradient(ellipse at 77% 45%,var(--hero-halo) 0%,var(--hero-edge) 36%,transparent 74%),linear-gradient(120deg,var(--surface),var(--bg));isolation:isolate}
+html{background:transparent;color-scheme:only light}*{box-sizing:border-box}body{margin:0;background:transparent;color:var(--ink);font-family:var(--body)}
+.hero{position:relative;overflow:hidden;height:448px;border:1px solid var(--line);border-radius:26px;background:radial-gradient(ellipse at 77% 45%,var(--hero-halo) 0%,var(--hero-edge) 36%,transparent 74%),linear-gradient(120deg,var(--surface),var(--bg));isolation:isolate}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--surface) 8%,transparent 64%);z-index:1}
 .copy{position:relative;z-index:2;margin:0 0 0 6%;top:50%;transform:translateY(-50%);width:58%;pointer-events:none}
 .mark{width:48px;height:48px;color:var(--blue);margin-bottom:14px}
@@ -15,7 +15,7 @@ h1{margin:0;font:700 clamp(2.55rem,5.5vw,4.9rem)/.96 "Space Grotesk",system-ui,s
 h1 span{color:var(--blue)}p{margin:18px 0 22px;color:var(--muted);font-size:clamp(.9rem,1.6vw,1.14rem);line-height:1.45}
 a{pointer-events:auto;display:inline-block;text-decoration:none;color:var(--action-ink);background:var(--action);border-radius:10px;padding:12px 18px;font-weight:700;box-shadow:0 0 26px var(--glow);transition:box-shadow .22s ease}
 a:hover{box-shadow:0 0 34px var(--glow)}a:focus-visible{outline:3px solid var(--teal);outline-offset:5px}
-.scene{position:absolute;inset:0 0 0 46%;touch-action:pan-y}
+.scene{position:absolute;inset:0 -5% 0 28%;touch-action:pan-y}
 .scene canvas,.fallback{position:absolute;inset:0;width:100%;height:100%}
 .fallback{object-fit:contain}.loaded .fallback{visibility:hidden}
 .labels{display:none}.loaded .labels{display:block}
@@ -24,15 +24,23 @@ a:hover{box-shadow:0 0 34px var(--glow)}a:focus-visible{outline:3px solid var(--
 @keyframes orbit{to{transform:rotate(360deg)}}
 @media(max-width:600px){.copy{top:auto;bottom:25px;position:absolute;transform:none;width:90%}.hero::after{background:linear-gradient(0deg,var(--surface) 10%,var(--glass) 39%,transparent 83%)}.scene{inset:-24px 0 95px 13%}.mark{width:31px;height:31px;margin-bottom:9px}p{margin:12px 0 15px}.labels span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.fallback{transform:scale(1.22)}
+.hero::before{content:"";position:absolute;inset:auto 4% 0;height:2px;background:linear-gradient(90deg,transparent,var(--blue),var(--violet),var(--teal),transparent);background-size:200% 100%;animation:accent 7s linear infinite;z-index:3}
+.mark,.reveal,.scene{animation:rise .65s ease both}.reveal{display:inline-block}.reveal:nth-of-type(2){animation-delay:.09s}.reveal:nth-of-type(3){animation-delay:.18s}
+h1 .reveal:nth-of-type(-n+2){color:var(--ink)}
+.scene{animation-delay:.16s}
+@keyframes accent{to{background-position:200% 0}}
+@keyframes rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+html[data-static="true"] *,html[data-static="true"] *::before,html[data-static="true"] *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
 <section class="hero" aria-labelledby="headline">
   <div class="copy">
     <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 14v20L24 45 5 34V14Z M5 14l19 11 19-11 M24 25v20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="15" r="4" fill="currentColor"/></svg>
-    <h1 id="headline">Market Research<br><span>Agent</span></h1>
+    <h1 id="headline"><span class="reveal">Customer</span> <span class="reveal">Discovery</span><br><span class="reveal">Agent</span></h1>
     <p>Find businesses in Pakistan that may need your digital solution.</p>
-    <a id="start" href="#research-brief" target="_parent">Start research &#8599;</a>
+    <a id="start" href="#research-brief" target="_parent">Start discovery &#8599;</a>
   </div>
   <div class="scene" id="scene" aria-hidden="true" data-renderer="svg">
     <svg class="fallback" viewBox="0 0 500 380">
@@ -84,7 +92,7 @@ document.addEventListener("visibilitychange", () => {
   if (resetScene) resetScene();
   sceneEl.querySelector(".orbit").style.animationPlayState = visible && !document.hidden && !reduced ? "running" : "paused";
 });
-if (reduced) document.querySelector(".orbit").style.animation = "none";
+if (reduced) document.documentElement.dataset.static = "true";
 if (!reduced) {
   const loader = document.createElement("script");
   loader.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -156,8 +164,23 @@ function startGlobe() {
   });
   const leadMesh = new T.BoxGeometry(.11,.10,.08);
   const leadMaterial = new T.MeshBasicMaterial({color:0xb59dff,wireframe:true});
-  const leads = Array.from({length:5},()=>{
+  const nodePositions=new Float32Array(30);
+  const networkGeometry=new T.BufferGeometry();
+  networkGeometry.setAttribute("position",new T.BufferAttribute(nodePositions,3));
+  const nodeNetwork=new T.LineSegments(networkGeometry,new T.LineBasicMaterial({color:0x9dc9ff,transparent:true,opacity:.24}));
+  nodeNetwork.frustumCulled=false;
+  scene.add(nodeNetwork);
+  const iconPaths=[
+    [[-1,0],[0,1],[1,0],[1,-1],[-1,-1],[-1,0]],
+    [[-1,0],[1,0],[0,0],[0,-1],[0,1]],
+    [[-1,1],[0,.63],[1,1],[1,-.8],[0,-.45],[-1,-.8],[-1,1]],
+    [[-1,.4],[1,.4],[.78,1],[-.78,1],[-1,.4],[-.75,.4],[-.75,-1],[.75,-1],[.75,.4]]
+  ];
+  const leads = Array.from({length:5},(_,index)=>{
     const node = new T.Mesh(leadMesh,leadMaterial);
+    const iconGeometry=new T.BufferGeometry().setFromPoints(iconPaths[index%iconPaths.length].map(
+      ([x,y])=>new T.Vector3(x*.025,y*.025,.042)));
+    node.add(new T.Line(iconGeometry,new T.LineBasicMaterial({color:0xcfdfff})));
     scene.add(node);
     return node;
   });
@@ -169,7 +192,7 @@ function startGlobe() {
     if(!width || !height)return;
     renderer.setSize(width,height,false);
     camera.aspect=width/height;
-    camera.position.z=camera.aspect<.8?7.8:6;
+    camera.position.z=camera.aspect<.8?6.5:4.9;
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(sceneEl);
@@ -195,6 +218,12 @@ function startGlobe() {
         node.position.set(1.67*Math.cos(a),.52*Math.sin(a)+.24*Math.cos(a*2),1.53*Math.sin(a));
         node.rotation.set(a,.6*a,a);
       });
+      for(let i=0;i<leads.length;i++){
+        leads[i].position.toArray(nodePositions,i*6);
+        leads[(i+1)%leads.length].position.toArray(nodePositions,i*6+3);
+      }
+      networkGeometry.attributes.position.needsUpdate=true;
+      tracks.forEach(([,spark],i)=>spark.scale.setScalar(.53+Math.sin(time*3+i)*.14));
       renderer.render(scene,camera);
       cities.forEach((city,i)=>{
         const pt=city.clone().applyMatrix4(globe.matrixWorld).project(camera);
@@ -218,6 +247,16 @@ function startGlobe() {
     sceneEl.classList.remove("loaded");
     sceneEl.dataset.renderer="svg";
   });
+  addEventListener("pagehide",()=>{
+    if(frame)cancelAnimationFrame(frame);
+    observer.disconnect();
+    scene.traverse(object=>{
+      object.geometry?.dispose();
+      object.material?.map?.dispose();
+      object.material?.dispose();
+    });
+    renderer.dispose();
+  },{once:true});
   resetScene();
 }
 </script>

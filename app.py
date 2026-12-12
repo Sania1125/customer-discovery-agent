@@ -1,4 +1,4 @@
-"""Streamlit entry point for Market Research Agent."""
+"""Streamlit entry point for Customer Discovery Agent."""
 import hashlib
 import hmac
 import os
@@ -24,7 +24,9 @@ from sample_data import PRESET, sample_leads
 from schemas import SearchRequest
 from tracker_ui import render_tracker
 from ui.animations import discovery_stage, radar
-from ui.components import sample_banner, show_card, state_message
+from ui.background3d import show_background
+from ui.radar3d import show_radar
+from ui.components import provider_chips, sample_banner, show_card, state_message
 from ui.hero3d import search_hero
 from ui.theme import load_theme
 
@@ -156,6 +158,7 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             with st.status("Searching mapped listings…", expanded=True) as status:
                 loading = st.empty()
                 with loading.container():
+                    show_radar()
                     radar()
                 st.text("Searching selected industries and checking city coverage")
                 leads, warnings = search_mapped_industries(request, categories)
@@ -174,11 +177,19 @@ def search_page(mode, store, serper_key, openai_key, provider, model):
             with st.status("Discovering prospects…", expanded=True) as status:
                 loading = st.empty()
                 with loading.container():
+                    show_radar()
                     radar()
+                def show_stage(message):
+                    st.text(discovery_stage(message))
+                    if message.startswith("Checking evidence for prospect 1 of "):
+                        with loading.container():
+                            show_radar(1)
+                            radar()
+
                 try:
                     leads, warnings = discover(
                         request, SerperProvider(serper_key), OpenAIProvider(openai_key, model),
-                        lambda message: st.text(discovery_stage(message)),
+                        show_stage,
                     )
                 except ProviderError as exc:
                     status.update(label="Discovery could not finish", state="error")
@@ -257,15 +268,16 @@ def team_access():
 
 
 def main():
-    st.set_page_config(page_title="Market Research Agent · Finding Real Buyers for Digital Solutions",
+    st.set_page_config(page_title="Customer Discovery Agent · Finding Real Buyers for Digital Solutions",
                        page_icon="🔎", layout="wide")
     load_theme(st.session_state.get("reduced_motion", False))
+    show_background()
     serper_key = setting("SERPER_API_KEY")
     openai_key = setting("OPENAI_API_KEY")
     provider = str(setting("LLM_PROVIDER", "openai")).lower()
     model = setting("OPENAI_MODEL", "gpt-4o-mini")
     with st.sidebar:
-        st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Market Research Agent**',
+        st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Customer Discovery Agent**',
                     unsafe_allow_html=True)
         st.header("Discovery settings")
         st.toggle("Light appearance", key="market_light")
@@ -274,9 +286,8 @@ def main():
         st.caption("Listings marked closed or inactive are excluded. Use Search live to check whether a business is still operating.")
         mode = st.radio("Mode", ("Map Search", "Sample", "Live"))
         page = st.radio("Go to", ("Search", "Saved Leads"))
-        st.caption("Serper · " + ("key configured" if serper_key else "key missing"))
-        st.caption("OpenAI · " + ("key configured" if openai_key else "key missing"))
-        with st.expander("Scoring and ranking"):
+        provider_chips(serper_key, openai_key)
+        with st.expander("Providers and scoring"):
             st.write("Problem evidence and solution fit score their own signal type. Use the best source per hostname "
                      "after removing www. The top three get 65, 25 and 10 points before weighting.")
             st.write("Reliability · official 1.0, review 0.8, directory 0.65, other 0.5, sample 1.0. "

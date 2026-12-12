@@ -1,4 +1,4 @@
-# Market Research Agent · Finding Real Buyers for Digital Solutions
+# Customer Discovery Agent · Finding Real Buyers for Digital Solutions
 
 Find local organizations that could use a digital solution. Enter a problem, a proposed solution, and a city. The app retrieves candidate businesses, shows the public evidence behind their ranking, and drafts outreach in English or Roman Urdu.
 
@@ -99,7 +99,7 @@ The searchable industry dropdown contains 37 choices, from agriculture and manuf
 
 Search results start with each prospect’s name and two actions. Search live opens a current web search for that organization. The contact button opens its cited public business channel when available or a contact web search. The app sends no messages. Enable Show evidence and save controls in the sidebar to see citations, scores, outreach drafts and tracker actions.
 
-Market Research Agent excludes businesses with explicit closure or inactive feature markers in map data, and skips live web-search candidates whose sources identify them as permanently closed. The app cannot verify operating status when sources omit it. Use Search live to check the current listing before contacting.
+Customer Discovery Agent excludes businesses with explicit closure or inactive feature markers in map data, and skips live web-search candidates whose sources identify them as permanently closed. The app cannot verify operating status when sources omit it. Use Search live to check the current listing before contacting.
 
 With Auto-detect from brief, Map Search uses industry keywords and common workflows to suggest up to three industries. It searches each of them in the selected city and groups the prospects by industry. These are market hypotheses. Choose a specific industry to limit the search.
 

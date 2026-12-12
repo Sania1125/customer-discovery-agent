@@ -1,0 +1,144 @@
+<!doctype html><html data-market-theme="__THEME__" lang="en"><head><meta charset="utf-8">
+<style>
+__PALETTE__
+html,body{padding:0;margin:0;background:transparent!important;color-scheme:only light;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;pointer-events:none}
+#stage canvas,#stage svg{position:absolute;inset:0;width:100%;height:100%}
+#stage svg{color:var(--blue)}
+#stage[data-renderer="webgl"] svg,#stage[data-kind="background"] svg,
+#stage[data-kind="radar"] .funnel,#stage[data-kind="funnel"] .radar{display:none}
+.sweep{transform-origin:70px 52px;animation:sweep 3s linear infinite}
+@keyframes sweep{to{rotate:360deg}}
+body.no-motion .sweep{animation:none}
+@media(prefers-reduced-motion:reduce){.sweep{animation:none}}
+</style></head><body><div id="stage" aria-hidden="true" data-renderer="svg">
+<svg viewBox="0 0 420 104" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+<g class="radar" fill="none" stroke="currentColor"><ellipse cx="70" cy="52" rx="46" ry="35"/><ellipse cx="70" cy="52" rx="32" ry="24" opacity=".55"/><ellipse cx="70" cy="52" rx="16" ry="12" opacity=".55"/><path d="M24 52h92M70 17v70" opacity=".35"/><path class="sweep" d="M70 52l38-18" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/></g>
+<g class="funnel" fill="none" stroke="currentColor" stroke-width="1.4">
+<path d="m89 20 122-13 122 13-122 13z"/><path d="m111 36 100-11 100 11-100 11z"/>
+<path d="m134 52 77-9 77 9-77 9z"/><path d="m156 68 55-8 55 8-55 8z"/><path d="m179 84 32-6 32 6-32 6z"/>
+</g></svg></div>
+<script>
+"use strict";
+const options=__OPTIONS__;
+const stage=document.getElementById("stage");
+stage.dataset.kind=options.kind;
+const reduced=options.reduce||matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduced)document.body.classList.add("no-motion");
+let node=null,cleanup=()=>{};
+if(!reduced){
+  const script=document.createElement("script");
+  script.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  script.onload=()=>{try{start()}catch(_){if(node)node.remove();stage.dataset.renderer="svg";}};
+  document.head.append(script);
+}
+addEventListener("pagehide",()=>cleanup(),{once:true});
+function start(){
+  const T=window.THREE, kind=options.kind, backdrop=kind==="background";
+  let host=stage, win=window;
+  if(backdrop){
+    const doc=parent.document;
+    const app=doc.querySelector('[data-testid="stAppViewContainer"]');
+    if(!app)return;
+    doc.getElementById("mr-particle-overlay")?.remove();
+    node=doc.createElement("div");
+    node.id="mr-particle-overlay";
+    node.setAttribute("aria-hidden","true");
+    node.style.cssText="position:fixed;inset:0;pointer-events:none;opacity:.17;z-index:1";
+    app.prepend(node);
+    host=node;win=parent;
+  }
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:!backdrop,powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(win.devicePixelRatio||1,2));
+  host.prepend(renderer.domElement);
+  renderer.domElement.style.pointerEvents="none";
+  const stage3=new T.Scene(), camera=new T.OrthographicCamera(-4,4,2,-2,.1,50);
+  camera.position.set(0,2.8,7);camera.lookAt(0,0,0);
+  const model=new T.Group();stage3.add(model);
+  const computed=getComputedStyle(document.documentElement);
+  const color=name=>computed.getPropertyValue(name).trim();
+  const line=(points,tint,opacity=1)=>new T.Line(
+    new T.BufferGeometry().setFromPoints(points.map(point=>new T.Vector3(...point))),
+    new T.LineBasicMaterial({color:tint,transparent:opacity<1,opacity}));
+  let animate;
+  if(backdrop){
+    const positions=[], segments=[], total=win.innerWidth<700?35:72;
+    const seeds=Array.from({length:total},(_,i)=>[
+      Math.sin(i*53.76)*8.3,Math.sin(i*17.41)*4.8,Math.cos(i*29.56)*3.1
+    ]);
+    seeds.forEach((p,i)=>{
+      positions.push(...p);
+      seeds.slice(i+1).forEach(q=>{
+        if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<1.55)segments.push(...p,...q);
+      });
+    });
+    const dots=new T.BufferGeometry();
+    dots.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+    model.add(new T.Points(dots,new T.PointsMaterial({color:color("--blue"),size:.038})));
+    const edges=new T.BufferGeometry();
+    edges.setAttribute("position",new T.Float32BufferAttribute(segments,3));
+    model.add(new T.LineSegments(edges,new T.LineBasicMaterial({color:color("--violet"),transparent:true,opacity:.37})));
+    animate=t=>{model.rotation.y=Math.sin(t*.24)*.08;model.position.y=Math.min((doc.querySelector('[data-testid="stMain"]')?.scrollTop || win.scrollY)*.0005,.6);};
+  }else if(kind==="radar"){
+    for (const radius of [.53,1.06,1.59]){
+      const points=Array.from({length:49},(_,i)=>{
+        const angle=i*Math.PI*2/48;return [Math.cos(angle)*radius,0,Math.sin(angle)*radius];
+      });
+      model.add(line(points,color("--blue"),.63));
+    }
+    const beam=line([[0,.025,0],[1.59,.025,0]],color("--teal"));
+    model.add(beam);
+    const geometry=new T.SphereGeometry(.065,8,6), material=new T.MeshBasicMaterial({color:color("--teal")});
+    for(let index=0;index<options.candidates;index++){
+      const blip=new T.Mesh(geometry,material), angle=index*2.4;
+      const range=.45+(index%4)*.25;
+      blip.position.set(Math.cos(angle)*range,.04,Math.sin(angle)*range);model.add(blip);
+    }
+    animate=t=>{beam.rotation.y=t*2.1;model.rotation.y=Math.sin(t*.6)*.14;};
+  }else{
+    for(let i=0;i<5;i++){
+      const layer=new T.Mesh(new T.CylinderGeometry(1.65-i*.24,1.51-i*.24,.17,4),
+        new T.MeshBasicMaterial({color:color(i%2?"--violet":"--blue"),wireframe:true,transparent:true,opacity:.82}));
+      layer.position.y=1.05-i*.48;
+      model.add(layer);
+    }
+    animate=t=>{model.rotation.y=t*.28;};
+  }
+  function resize(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h)return;
+    const span=backdrop?5:1.8, aspect=w/h;
+    camera.top=span;camera.bottom=-span;camera.left=-span*aspect;camera.right=span*aspect;
+    camera.updateProjectionMatrix();renderer.setSize(w,h);
+  }
+  let visible=backdrop, frame=0, last=0;
+  const observer=new IntersectionObserver(([entry])=>{visible=backdrop||entry.isIntersecting;sync();});
+  observer.observe(host);
+  const size=new ResizeObserver(resize);size.observe(host);
+  resize();
+  function draw(now){
+    frame=0;
+    if(!visible||document.hidden||(backdrop&&win.document.hidden))return;
+    if(now-last>=34){last=now;animate(now*.001);renderer.render(stage3,camera);stage.dataset.renderer="webgl";}
+    frame=requestAnimationFrame(draw);
+  }
+  function sync(){
+    if(visible&&!document.hidden&&!(backdrop&&win.document.hidden)&&!frame)frame=requestAnimationFrame(draw);
+    else if((!visible||document.hidden||(backdrop&&win.document.hidden))&&frame){cancelAnimationFrame(frame);frame=0;}
+  }
+  document.addEventListener("visibilitychange",sync);
+  if(backdrop)win.document.addEventListener("visibilitychange",sync);
+  cleanup=()=>{
+    if(frame)cancelAnimationFrame(frame);
+    observer.disconnect();size.disconnect();
+    document.removeEventListener("visibilitychange",sync);
+    if(backdrop)win.document.removeEventListener("visibilitychange",sync);
+    stage3.traverse(el=>{el.geometry?.dispose();el.material?.dispose()});
+    renderer.dispose();renderer.domElement.remove();node?.remove();
+  };
+  renderer.domElement.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();cleanup();stage.dataset.renderer="svg";
+  });
+  sync();
+}
+</script></body></html>

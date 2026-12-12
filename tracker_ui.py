@@ -9,6 +9,7 @@ import streamlit as st
 
 from db import MAX_NOTES, STATUSES, LeadStore, SavedLead
 from ui.components import state_message, status_pipeline
+from ui.funnel3d import show_funnel
 
 
 def _matches(entries: list[SavedLead]) -> list[SavedLead]:
@@ -42,6 +43,7 @@ def render_tracker(store: LeadStore) -> None:
         st.error("The tracker could not be read. Check your database file and permissions, then reload.")
         return
 
+    show_funnel()
     status_pipeline(entries, STATUSES)
 
     with st.expander("CSV backup and restore"):

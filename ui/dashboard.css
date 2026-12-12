@@ -180,3 +180,32 @@
   outline-offset:3px;
   border-radius:.25rem;
 }
+
+/* Clip the iframe itself to prevent a square browser canvas around the hero. */
+iframe[title="st.iframe"]{background:transparent!important;color-scheme:only light;border:0}
+.st-key-discovery_hero iframe{border-radius:26px;overflow:hidden;display:block}
+[data-testid="stAppViewContainer"]{background:
+  radial-gradient(ellipse at 72% -15%,color-mix(in srgb,var(--violet) 12%,transparent),transparent 63%),
+  radial-gradient(ellipse at 14% 70%,color-mix(in srgb,var(--blue) 8%,transparent),transparent 55%),var(--bg)}
+[data-testid="stSidebar"]{background:linear-gradient(155deg,var(--surface),var(--bg));backdrop-filter:blur(15px)}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"]{
+  background:var(--hover);border-radius:.48rem;box-shadow:0 0 15px var(--glow)
+}
+[data-testid="stForm"]{
+  border:1px solid transparent;
+  background:linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(135deg,var(--line),var(--violet),var(--line) 72%) border-box;
+}
+[data-testid="stForm"] :is([data-testid="stTextAreaRootElement"],[data-testid="stTextInputRootElement"]):focus-within{
+  outline:1px solid var(--blue);box-shadow:0 0 18px var(--glow)
+}
+[data-testid="stBaseButton-primary"]{background:linear-gradient(110deg,var(--action),var(--action-hover));overflow:hidden;position:relative}
+[data-testid="stBaseButton-primary"]:hover::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff60,transparent 65%);animation:mr-button-shine var(--enter) linear both;pointer-events:none}
+@keyframes mr-button-shine{from{translate:-105% 0}to{translate:105% 0}}
+.mr-providers{display:flex;flex-wrap:wrap;gap:.35rem}
+.mr-provider{display:inline-flex;gap:.35rem;align-items:center;border:1px solid var(--line);border-radius:20px;padding:.24rem .47rem;color:var(--ink);font-size:.68rem}
+.mr-provider::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--provider-dot)}
+.mr-ready{--provider-dot:#35b881}.mr-missing{--provider-dot:#e66b7e}
+.mr-provider strong{font-weight:700}
+[data-testid="stSlider"] [role="slider"]{background:var(--action)!important;box-shadow:0 0 10px var(--glow)}
+.st-key-market_particle_frame{height:0!important;min-height:0!important;overflow:hidden}
