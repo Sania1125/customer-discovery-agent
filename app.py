@@ -1,4 +1,4 @@
-"""Streamlit entry point for Customer Discovery Agent."""
+"""Streamlit entry point for Market Research Agent."""
 import hashlib
 import hmac
 import os
@@ -311,13 +311,13 @@ def session_tracker(key):
 
 
 def main():
-    st.set_page_config(page_title="Customer Discovery Agent · Finding Real Buyers for Digital Solutions",
+    st.set_page_config(page_title="Market Research Agent · Finding Real Buyers for Digital Solutions",
                        page_icon="🔎", layout="wide")
     load_theme(st.session_state.get("reduced_motion", False))
     show_background()
     serper_key = setting("SERPER_API_KEY")
     with st.sidebar:
-        st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Customer Discovery Agent**',
+        st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Market Research Agent**',
                     unsafe_allow_html=True)
         st.header("Discovery settings")
         st.toggle("Light appearance", key="market_light")
