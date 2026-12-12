@@ -134,7 +134,12 @@ def search_page(mode, store, serper_key):
                     help="Type to filter industries. Choose Other mapped businesses for specialty shops, offices, and trades.",
                 )
             else:
-                data["industry"] = st.text_input("Target industry (optional)", key="industry", max_chars=120)
+                industry = st.selectbox(
+                    "Target industry (optional)", ("Auto-detect from brief", *CATEGORIES),
+                    key="live_industry_picker", accept_new_options=True,
+                    help="Choose an industry, type a custom one, or let the app infer it from your brief.",
+                )
+                data["industry"] = "" if industry == "Auto-detect from brief" else industry or ""
         limit = st.slider("Number of leads", 3, 20, 5)
         language = st.selectbox("Outreach language", ("English", "Roman Urdu"))
         submitted = st.form_submit_button("Find prospects", type="primary")
