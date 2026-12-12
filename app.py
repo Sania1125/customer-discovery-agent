@@ -5,16 +5,13 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
 from sqlite3 import Error as SQLiteError
-from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlencode
 
 import streamlit as st
 from pydantic import ValidationError
 
 from core.industry_fit import industry_fit
-from core.lead_actions import contact_action, search_url
 from core.llm_providers import OpenAIProvider, ProviderError
 from core.pipeline import discover
 from core.map_discovery import CATEGORIES, EXPLORATORY_INDUSTRIES, PAKISTAN_AREAS, boundary, infer_categories, map_leads, nearby_window, query_map
@@ -26,8 +23,8 @@ from db import LeadStore
 from sample_data import PRESET, sample_leads
 from schemas import SearchRequest
 from tracker_ui import render_tracker
-from ui.animations import celebrate_save, discovery_stage, radar
-from ui.components import priority_badge, sample_banner, score_rings, state_message
+from ui.animations import discovery_stage, radar
+from ui.components import sample_banner, show_card, state_message
 from ui.hero3d import search_hero
 from ui.theme import load_theme
 
@@ -39,83 +36,6 @@ def setting(name, default=""):
         return st.secrets.get(name, default)
     except FileNotFoundError:
         return default
-
-
-def show_card(lead, index, store, run_id, detailed):
-    scores = lead.scores
-    with st.container(border=True, key=f"lead_card_{index}_{run_id}_{lead.id}"):
-        st.subheader(escape(lead.name))
-        if not lead.sample:
-            if index == 0:
-                priority_badge()
-            search_column, contact_column = st.columns(2)
-            with search_column:
-                st.link_button("Search live", search_url(lead), key=f"search-{run_id}-{index}")
-            with contact_column:
-                label, url = contact_action(lead)
-                st.link_button(label, url, key=f"contact-{run_id}-{index}")
-        score_rings(scores)
-        if not detailed:
-            if not scores.problem:
-                st.caption("Insufficient public evidence of the stated problem.")
-            return
-        st.caption(f"{lead.location} · {lead.industry}")
-        if lead.sample:
-            st.badge("SAMPLE", color="orange")
-        st.badge(f"{scores.strength} evidence", color="green" if scores.problem else "gray")
-        st.markdown(f"**Investigate Priority · {scores.priority}/100**")
-        st.caption(f"Problem evidence {scores.problem} · Solution fit {scores.fit} · Reachability {scores.reachability}")
-        signals = [claim for claim in lead.claims if claim.evidence_type == "problem_signal"]
-        if signals:
-            st.badge("Reported problem · follow up", color="blue")
-            with st.expander("Reported problem signals", expanded=True):
-                for signal_index, claim in enumerate(signals):
-                    st.text(claim.claim)
-                    st.text(claim.quote_or_snippet)
-                    if not lead.sample:
-                        st.link_button("Read the source for this report", claim.supporting_source_url,
-                                       key=f"report-{run_id}-{index}-{signal_index}")
-        else:
-            st.badge("Public listing · research first", color="gray")
-            st.caption("Sources identify the organization. No public report of the stated problem was found in these sources.")
-        channel_label = "Fictional channel" if lead.sample else "Public channel"
-        contacts = [claim for claim in lead.claims if claim.evidence_type == "contact_channel"]
-        for claim in contacts:
-            st.text(f"{channel_label} ({claim.contact_kind}) · {claim.quote_or_snippet}")
-        if not contacts:
-            st.caption("No public business contact channel verified in the retrieved excerpts.")
-        with st.expander("Sources and what they support"):
-            if not lead.sample and not signals:
-                query = urlencode({"q": f'"{lead.name}" {lead.location} reviews complaints'})
-                st.link_button("Search the web for public reviews", f"https://www.google.com/search?{query}",
-                               key=f"review-search-{run_id}-{index}")
-                st.caption("This opens a web search. Review each result before treating it as evidence.")
-            for source_index, source in enumerate(lead.sources, start=1):
-                if lead.sample:
-                    st.text(f"SAMPLE · {source.title}")
-                    st.caption("Fictional source for demonstration")
-                else:
-                    st.link_button(f"Open source {source_index} for lead {index + 1}", source.url)
-                    st.text(source.title)
-                    st.caption(f"{source.source_type.title()} · retrieved {source.retrieved_at.isoformat()}")
-                st.text(source.snippet)
-                for claim in lead.claims:
-                    if claim.supporting_source_url == source.url:
-                        st.text(f"{claim.evidence_type.replace('_', ' ').title()} · {claim.claim}")
-        with st.expander("Validation and outreach"):
-            st.text(f"Likely users (hypothesis) · {lead.explanation.users}")
-            st.text(f"Likely approver (hypothesis) · {lead.explanation.approver}")
-            st.text(lead.explanation.question)
-            st.text_area("Edit outreach draft", value=lead.explanation.draft,
-                         key=f"draft-{run_id}-{lead.id}", height=140)
-        if st.button("Save lead", disabled=lead.sample, key=f"save-{run_id}-{lead.id}"):
-            try:
-                store.save(lead)
-                st.success("Lead saved. Add conversation notes in Saved Leads.")
-                if not st.session_state.get("reduced_motion", False):
-                    celebrate_save()
-            except (ValueError, OSError, SQLiteError):
-                st.error("The lead could not be saved. Check that the tracker database is writable.")
 
 
 @st.cache_data(ttl=86400, max_entries=128, show_spinner=False)
