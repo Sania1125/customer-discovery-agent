@@ -108,6 +108,25 @@ def search_mapped_industries(request, categories):
     return list(combined.values())[:request.limit], warnings
 
 
+def show_public_hostel_case():
+    request = SearchRequest(**PRESET)
+    case, = add_reviewed_evidence(request, "Hostels", [])
+    with st.container(border=True):
+        st.badge("REAL-WORLD CASE", color="blue")
+        st.subheader("Amna Hall, Bahauddin Zakariya University")
+        st.caption("Multan, Pakistan")
+        st.write("BZU lists Amna Hall as a girls’ hostel. An undated public review reported electricity "
+                 "and water supply issues. The current conditions and how staff handle repairs are unknown.")
+        official, review = st.columns(2)
+        with official:
+            st.link_button("Official BZU hostel listing", case.sources[0].url)
+        with review:
+            st.link_button("Public review listing", case.sources[1].url)
+        st.write("**How SocietyFix could help:** Students could log maintenance requests, and staff could "
+                 "assign repairs and record when each request is resolved.")
+        st.text(case.explanation.question)
+
+
 def search_page(mode, store, serper_key):
     search_hero(st.session_state.get("reduced_motion", False))
     st.header("Research brief")
@@ -203,6 +222,8 @@ def search_page(mode, store, serper_key):
     stored = st.session_state.get("discovery")
     if stored and stored[0] == mode:
         _, leads, warnings = stored
+        if mode == "Sample":
+            show_public_hostel_case()
         markets = st.session_state.get("market_hypotheses", []) if mode == "Map Search" else []
         if markets:
             label = "Industries to explore" if st.session_state.get("market_exploratory") else "Possible industries"
