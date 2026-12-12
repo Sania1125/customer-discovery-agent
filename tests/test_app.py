@@ -21,14 +21,14 @@ def test_sample_ui_and_live_credentials(tmp_path, monkeypatch):
     assert {"Karachi", "Lahore", "Islamabad", "Quetta", "Sialkot"} <= set(city.options)
     assert not any("example" in button.label.casefold() for button in app.button)
     app.sidebar.radio[0].set_value("Sample").run()
-    assert any("SAMPLE MODE" in warning.value for warning in app.warning)
-    app.selectbox[0].select("Roman Urdu")
+    assert "report maintenance problems" in app.text_area[0].value
+    assert "SocietyFix" in app.text_area[1].value
     next(button for button in app.button if button.label == "Find prospects").click().run()
     assert not app.exception
     names = [heading.value for heading in app.subheader]
-    assert names[-3:] == ["Sample Hostel A", "Sample Hostel B", "Sample Hostel C"]
-    assert all(button.disabled for button in app.button if button.label == "Save lead")
-    assert any("Assalam-o-alaikum" in field.value for field in app.text_area)
+    assert names[-3:] == ["Multan", "Lahore", "Islamabad"]
+    assert not any(button.label == "Save lead" for button in app.button)
+    assert len(app.get("link_button")) == 9
     monkeypatch.setenv("DISCOVERY_ACCESS_TOKEN", "test-passphrase-" * 3)
     app.sidebar.radio[0].set_value("Live").run()
     assert not app.exception
