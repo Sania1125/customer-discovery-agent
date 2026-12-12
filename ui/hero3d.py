@@ -1,4 +1,4 @@
-"""Isolated WebGL enhancement with a self-contained, code-drawn fallback."""
+"""Pakistan city globe with a self-contained, code-drawn fallback."""
 from pathlib import Path
 
 import streamlit as st
