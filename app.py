@@ -268,6 +268,7 @@ def main():
         st.markdown('<span style="color:var(--blue)" aria-hidden="true">◇</span> **Market Research Agent**',
                     unsafe_allow_html=True)
         st.header("Discovery settings")
+        st.toggle("Light appearance", key="market_light")
         st.toggle("Reduce motion", key="reduced_motion",
                   help="Stop the globe animation and decorative motion. System reduced-motion preferences also apply.")
         st.caption("Listings marked closed or inactive are excluded. Use Search live to check whether a business is still operating.")

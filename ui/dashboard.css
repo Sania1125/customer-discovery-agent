@@ -121,3 +121,12 @@
 [data-baseweb="popover"] [role="option"]{color:var(--ink)!important;background-color:var(--surface)!important}
 [data-baseweb="popover"] [role="option"]:hover,
 [data-baseweb="popover"] [role="option"][aria-selected="true"]{background-color:var(--hover)!important}
+
+[data-testid="stLinkButton"] a,[data-testid="stBaseButton-secondary"]{
+  color:var(--ink);background:var(--surface);border-color:var(--line);
+}
+[data-testid="stLinkButton"] a:hover,[data-testid="stBaseButton-secondary"]:hover{
+  color:var(--ink);background:var(--hover);border-color:var(--blue);
+}
+[data-baseweb="select"] [role="combobox"]{color:var(--ink)!important}
+[data-testid="stSlider"] [data-baseweb="slider"] > div > div{color:var(--ink)}

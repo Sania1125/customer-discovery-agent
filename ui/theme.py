@@ -14,4 +14,4 @@ def load_theme(reduced):
 
 
 def is_light():
-    return getattr(getattr(st.context, "theme", None), "type", None) == "light"
+    return bool(st.session_state.get("market_light", False))
